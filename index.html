@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Drizzle">
+  <meta name="theme-color" content="#050d1f">
+  <title>Drizzle</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050d1f'/%3E%3Cpath d='M32 10C32 10 15 30.5 15 41.5C15 50.6 22.6 57 32 57C41.4 57 49 50.6 49 41.5C49 30.5 32 10 32 10Z' fill='none' stroke='%2388ceff' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-top: #050d1f;
+      --bg-mid: #07142b;
+      --bg-bottom: #0a1a33;
+      --surface: rgba(11, 26, 52, 0.56);
+      --surface-hover: rgba(16, 38, 76, 0.76);
+      --border: rgba(142, 192, 255, 0.20);
+      --border-strong: rgba(130, 204, 255, 0.62);
+      --text-heading: #f0f6ff;
+      --text-body: #d3e2f7;
+      --accent: #82ccff;
+      --radius-btn: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg-top);
+      color: var(--text-body);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: clip;
+      background:
+        radial-gradient(ellipse 72% 52% at 50% 42%, rgba(56, 134, 232, 0.16) 0%, transparent 66%),
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 126, 218, 0.19) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 45% at 85% 100%, rgba(28, 96, 168, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bottom) 100%);
+      color: var(--text-body);
+    }
+
+    /* Full-screen rain canvas */
+    #rain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Fixed clipping layer for cursor / ambient glow */
+    .glow-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Radial glow follower (desktop: ola spring; touch: gentle ambient drift) */
+    #cursor-glow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 460px;
+      height: 460px;
+      margin: -230px 0 0 -230px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(126, 202, 255, 0.24) 0%,
+        rgba(72, 152, 238, 0.11) 34%,
+        rgba(38, 102, 188, 0.03) 60%,
+        transparent 75%
+      );
+      mix-blend-mode: screen;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.45s ease;
+    }
+
+    #cursor-glow.is-active {
+      opacity: 1;
+    }
+
+    @keyframes ambient-glow-drift {
+      0% {
+        transform: translate3d(38vw, 34vh, 0) scale(0.95);
+      }
+      33% {
+        transform: translate3d(62vw, 44vh, 0) scale(1.06);
+      }
+      66% {
+        transform: translate3d(46vw, 58vh, 0) scale(0.98);
+      }
+      100% {
+        transform: translate3d(38vw, 34vh, 0) scale(0.95);
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      #cursor-glow {
+        width: 340px;
+        height: 340px;
+        margin: -170px 0 0 -170px;
+        opacity: 0.72;
+        animation: ambient-glow-drift 18s ease-in-out infinite;
+      }
+    }
+
+    /* Centered single-screen stage */
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 640px;
+      padding: clamp(2rem, 6vh, 3.5rem) clamp(1.25rem, 5vw, 2rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(1.1rem, 2.8vh, 1.75rem);
+    }
+
+    .droplet-wrap {
+      width: clamp(50px, 9vw, 66px);
+      height: clamp(62px, 11vw, 80px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 22px rgba(114, 194, 255, 0.34));
+    }
+
+    .droplet-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    .droplet-fill {
+      opacity: 0.24;
+      transition: opacity 0.6s ease;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(3.1rem, 11vw, 5.6rem);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      color: var(--text-heading);
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      filter: drop-shadow(0 10px 28px rgba(72, 162, 255, 0.22));
+    }
+
+    .title-char {
+      display: inline-block;
+      background: linear-gradient(180deg, #f6faff 14%, #b3dcff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      will-change: transform, opacity, filter;
+    }
+
+    /* Social links */
+    .links-nav {
+      margin-top: clamp(0.65rem, 1.8vh, 1.15rem);
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.85rem, 2.5vw, 1.15rem);
+    }
+
+    /* Outer wrapper isolates Anime.js entrance transform from 3D hover tilt */
+    .btn-reveal {
+      display: flex;
+      perspective: 900px;
+    }
+
+    .link-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      min-width: 152px;
+      padding: 0.92rem 1.75rem;
+      border-radius: var(--radius-btn);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(208, 234, 255, 0.14),
+        0 14px 34px rgba(2, 8, 22, 0.36);
+      color: var(--text-heading);
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition:
+        border-color 0.28s ease,
+        background-color 0.28s ease,
+        box-shadow 0.3s ease,
+        color 0.25s ease,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .link-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      transition: transform 0.25s ease, color 0.25s ease;
+    }
+
+    .link-btn span {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Gloss sweep pseudo-element */
+    .link-btn::before {
+      content: "";
+      position: absolute;
+      inset: -12% -75%;
+      background: linear-gradient(
+        112deg,
+        transparent 34%,
+        rgba(170, 220, 255, 0.10) 45%,
+        rgba(225, 246, 255, 0.28) 50%,
+        rgba(170, 220, 255, 0.09) 55%,
+        transparent 66%
+      );
+      transform: translateX(-68%) skewX(-14deg);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+
+    /* Cursor-following specular highlight on hover */
+    .link-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        220px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(148, 214, 255, 0.18),
+        transparent 68%
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .link-btn:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-hover);
+        box-shadow:
+          inset 0 1px 0 rgba(220, 242, 255, 0.24),
+          0 20px 42px rgba(2, 10, 28, 0.50),
+          0 0 28px rgba(108, 192, 255, 0.20);
+      }
+
+      .link-btn:hover::before {
+        opacity: 1;
+        transform: translateX(68%) skewX(-14deg);
+      }
+
+      .link-btn:hover::after {
+        opacity: 1;
+      }
+
+      .link-btn:hover svg {
+        color: var(--accent);
+        transform: scale(1.06);
+      }
+    }
+
+    .link-btn.is-tilting {
+      transition:
+        border-color 0.28s ease,
+        background-color 0.28s ease,
+        box-shadow 0.3s ease,
+        color 0.25s ease,
+        transform 0.08s linear;
+    }
+
+    .link-btn:active {
+      transform: scale(0.98);
+    }
+
+    .link-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-color: var(--border-strong);
+      box-shadow:
+        inset 0 1px 0 rgba(220, 242, 255, 0.24),
+        0 0 0 6px rgba(130, 204, 255, 0.16);
+    }
+
+    /*
+     * Progressive enhancement:
+     * Title and buttons are ALWAYS visible and clickable by default.
+     * JS adds .anim-pending only after confirming Anime.js loaded & motion is allowed.
+     */
+    html.anim-pending .title-char {
+      opacity: 0;
+      transform: translateY(26px);
+      filter: blur(10px);
+    }
+
+    html.anim-pending .droplet-fill {
+      opacity: 0;
+    }
+
+    html.anim-pending .btn-reveal {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+
+    /* Mobile layout */
+    @media (max-width: 420px) {
+      .link-btn {
+        min-width: 142px;
+        padding: 0.86rem 1.35rem;
+        font-size: 0.96rem;
+      }
+    }
+
+    /* Reduced motion override */
+    @media (prefers-reduced-motion: reduce) {
+      #rain-canvas,
+      .glow-layer,
+      #cursor-glow {
+        display: none !important;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .title-char,
+      .btn-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+
+      .droplet-fill {
+        opacity: 0.24 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="rain-canvas" aria-hidden="true"></canvas>
+  <div class="glow-layer" aria-hidden="true">
+    <div id="cursor-glow"></div>
+  </div>
+
+  <main class="stage">
+    <div class="droplet-wrap" aria-hidden="true">
+      <svg class="droplet-svg" viewBox="0 0 56 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="drop-stroke-grad" x1="28" y1="4" x2="28" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d4f0ff"/>
+            <stop offset="55%" stop-color="#7ecaff"/>
+            <stop offset="100%" stop-color="#4e9ae8"/>
+          </linearGradient>
+          <linearGradient id="drop-fill-grad" x1="28" y1="8" x2="28" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#a8dcff"/>
+            <stop offset="100%" stop-color="#2b6cb8"/>
+          </linearGradient>
+        </defs>
+        <path
+          class="droplet-fill"
+          d="M28 5C28 5 9 28.6 9 43.2C9 54.1 17.5 62.5 28 62.5C38.5 62.5 47 54.1 47 43.2C47 28.6 28 5 28 5Z"
+          fill="url(#drop-fill-grad)"
+        />
+        <path
+          class="droplet-stroke"
+          d="M28 5C28 5 9 28.6 9 43.2C9 54.1 17.5 62.5 28 62.5C38.5 62.5 47 54.1 47 43.2C47 28.6 28 5 28 5Z"
+          stroke="url(#drop-stroke-grad)"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          class="droplet-stroke droplet-highlight"
+          d="M17.5 41.5C17.5 47.6 21.1 52.6 26.2 54.3"
+          stroke="#d7f0ff"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <h1 class="hero-title" aria-label="Drizzle">
+      <span class="title-char" aria-hidden="true">D</span><span class="title-char" aria-hidden="true">r</span><span class="title-char" aria-hidden="true">i</span><span class="title-char" aria-hidden="true">z</span><span class="title-char" aria-hidden="true">z</span><span class="title-char" aria-hidden="true">l</span><span class="title-char" aria-hidden="true">e</span>
+    </h1>
+
+    <nav class="links-nav" aria-label="Links">
+      <div class="btn-reveal">
+        <a
+          class="link-btn"
+          href="https://github.com/frostulent"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.52.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.08 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.02 10.02 0 0 1 5.26 0c2-1.36 2.88-1.08 2.88-1.08.58 1.45.22 2.52.11 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.72.97.72 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.73.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+
+      <div class="btn-reveal">
+        <a
+          class="link-btn"
+          href="https://x.com/Drizzlinnng"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="X"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/>
+          </svg>
+          <span>X</span>
+        </a>
+      </div>
+    </nav>
+  </main>
+
+  <!-- Anime.js v4 UMD (global: anime) & ola (global: Ola) -->
+  <script src="https://cdn.jsdelivr.net/npm/animejs@4/lib/anime.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/ola" defer></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+      function isReducedMotion() {
+        return reducedMotionQuery.matches;
+      }
+
+      /* =========================================================
+       * 1. Full-Screen Night Rain Canvas
+       *    - Adaptive drop count (desktop ~120-160, mobile halved)
+       *    - DPR capped at 2
+       *    - Slanted drizzle + gentle breeze sway + expanding ripples
+       *    - Pauses on document.hidden & stops on reduced-motion
+       * ========================================================= */
+      function initRain() {
+        var canvas = document.getElementById('rain-canvas');
+        if (!canvas || !canvas.getContext) return { stop: function () {}, start: function () {} };
+
+        var ctx = canvas.getContext('2d');
+        var width = 0;
+        var height = 0;
+        var dpr = 1;
+        var drops = [];
+        var ripples = [];
+        var rafId = 0;
+        var running = false;
+        var lastTime = 0;
+        var windTime = 0;
+
+        function computeDropCount(w, h) {
+          var isMobile = w < 768;
+          var area = w * h;
+          if (isMobile) {
+            return Math.max(55, Math.min(78, Math.round(area / 5200)));
+          }
+          return Math.max(120, Math.min(160, Math.round(area / 9200)));
+        }
+
+        function createDrop(initialRandomY) {
+          var depth = Math.random();
+          return {
+            x: Math.random() * (width + 160) - 80,
+            y: initialRandomY ? Math.random() * height : -20 - Math.random() * 140,
+            len: 11 + depth * 18,
+            speed: 310 + depth * 360,
+            opacity: 0.08 + depth * 0.22,
+            lineWidth: 0.65 + depth * 0.65,
+            windFactor: 0.7 + depth * 0.5
+          };
+        }
+
+        function spawnRipple(x, y) {
+          if (ripples.length > 14) return;
+          ripples.push({
+            x: x,
+            y: y,
+            radius: 1.5,
+            maxRadius: 16 + Math.random() * 24,
+            alpha: 0.28 + Math.random() * 0.16,
+            speed: 24 + Math.random() * 18
+          });
+        }
+
+        function resize() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var targetCount = computeDropCount(width, height);
+          if (drops.length > targetCount) {
+            drops.length = targetCount;
+          } else {
+            while (drops.length < targetCount) {
+              drops.push(createDrop(true));
+            }
+          }
+        }
+
+        function tick(now) {
+          if (!running) return;
+          rafId = window.requestAnimationFrame(tick);
+
+          var dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
+          lastTime = now;
+          windTime += dt;
+
+          ctx.clearRect(0, 0, width, height);
+
+          var breeze = -58 + Math.sin(windTime * 0.48) * 26 + Math.sin(windTime * 1.15) * 9;
+
+          ctx.lineCap = 'round';
+          for (var i = 0; i < drops.length; i++) {
+            var d = drops[i];
+            var vx = breeze * d.windFactor;
+            var vy = d.speed;
+
+            d.x += vx * dt;
+            d.y += vy * dt;
+
+            var norm = d.len / Math.hypot(vx, vy);
+            var dx = vx * norm;
+            var dy = vy * norm;
+
+            ctx.strokeStyle = 'rgba(154, 206, 255, ' + d.opacity.toFixed(3) + ')';
+            ctx.lineWidth = d.lineWidth;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - dx, d.y - dy);
+            ctx.stroke();
+
+            if (d.y - d.len > height || d.x < -100 || d.x > width + 100) {
+              if (d.y > height && Math.random() < 0.045) {
+                spawnRipple(
+                  Math.max(20, Math.min(width - 20, d.x)),
+                  height - 14 - Math.random() * Math.min(120, height * 0.16)
+                );
+              }
+              drops[i] = createDrop(false);
+            }
+          }
+
+          if (Math.random() < dt * 1.15) {
+            spawnRipple(
+              Math.random() * width,
+              height * (0.58 + Math.random() * 0.38)
+            );
+          }
+
+          for (var r = ripples.length - 1; r >= 0; r--) {
+            var rp = ripples[r];
+            rp.radius += rp.speed * dt;
+            var progress = rp.radius / rp.maxRadius;
+            if (progress >= 1) {
+              ripples.splice(r, 1);
+              continue;
+            }
+            var curAlpha = rp.alpha * (1 - progress) * (1 - progress);
+            ctx.strokeStyle = 'rgba(148, 208, 255, ' + curAlpha.toFixed(3) + ')';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(rp.x, rp.y, rp.radius, rp.radius * 0.38, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        function start() {
+          if (running || isReducedMotion() || document.hidden) return;
+          resize();
+          running = true;
+          lastTime = 0;
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        function stop() {
+          running = false;
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          ctx.clearRect(0, 0, width, height);
+        }
+
+        var resizeTimer = 0;
+        window.addEventListener('resize', function () {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(function () {
+            if (running) resize();
+          }, 120);
+        });
+
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) {
+            if (running) {
+              running = false;
+              window.cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+          } else if (!isReducedMotion()) {
+            start();
+          }
+        });
+
+        start();
+        return { start: start, stop: stop };
+      }
+
+      /* =========================================================
+       * 2. Button 3D Hover Tilt & Specular Cursor Tracking
+       *    (Desktop fine pointer only; zero sticky touch state)
+       * ========================================================= */
+      function initButtonTilt() {
+        if (!finePointerQuery.matches || isReducedMotion()) return;
+
+        var buttons = document.querySelectorAll('.link-btn');
+        var MAX_TILT = 8;
+
+        for (var i = 0; i < buttons.length; i++) {
+          (function (btn) {
+            btn.addEventListener('pointerenter', function (e) {
+              if (e.pointerType !== 'mouse' || isReducedMotion()) return;
+              btn.classList.add('is-tilting');
+            });
+
+            btn.addEventListener('pointermove', function (e) {
+              if (e.pointerType !== 'mouse' || isReducedMotion()) return;
+              var rect = btn.getBoundingClientRect();
+              var px = (e.clientX - rect.left) / rect.width;
+              var py = (e.clientY - rect.top) / rect.height;
+              var rotY = (px - 0.5) * (MAX_TILT * 2);
+              var rotX = (0.5 - py) * (MAX_TILT * 2);
+
+              btn.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+              btn.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+              btn.style.transform =
+                'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) translateY(-2px)';
+            });
+
+            btn.addEventListener('pointerleave', function () {
+              btn.classList.remove('is-tilting');
+              btn.style.transform = '';
+            });
+          })(buttons[i]);
+        }
+      }
+
+      /* =========================================================
+       * 3. CDN-Enhanced Animations (Anime.js v4 + ola)
+       *    Runs on DOMContentLoaded after deferred scripts load.
+       * ========================================================= */
+      function initEnhancedMotion() {
+        var rainController = initRain();
+        initButtonTilt();
+
+        /* --- 3a. Cursor Glow Follower via ola --- */
+        var glowEl = document.getElementById('cursor-glow');
+        var glowRafId = 0;
+        var glowActive = false;
+
+        function stopCursorGlow() {
+          glowActive = false;
+          if (glowRafId) {
+            window.cancelAnimationFrame(glowRafId);
+            glowRafId = 0;
+          }
+          if (glowEl) {
+            glowEl.classList.remove('is-active');
+          }
+        }
+
+        if (
+          glowEl &&
+          typeof window.Ola === 'function' &&
+          finePointerQuery.matches &&
+          !isReducedMotion()
+        ) {
+          var glowPos = window.Ola(
+            { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 },
+            420
+          );
+
+          function renderGlow() {
+            if (!glowActive || isReducedMotion() || document.hidden) {
+              stopCursorGlow();
+              return;
+            }
+            glowEl.style.transform =
+              'translate3d(' + glowPos.x.toFixed(1) + 'px, ' + glowPos.y.toFixed(1) + 'px, 0)';
+            glowRafId = window.requestAnimationFrame(renderGlow);
+          }
+
+          window.addEventListener('pointermove', function (e) {
+            if (e.pointerType !== 'mouse' || isReducedMotion()) return;
+            glowPos.x = e.clientX;
+            glowPos.y = e.clientY;
+            if (!glowActive) {
+              glowActive = true;
+              glowEl.classList.add('is-active');
+              glowRafId = window.requestAnimationFrame(renderGlow);
+            }
+          }, { passive: true });
+
+          document.addEventListener('pointerleave', function () {
+            if (glowEl) glowEl.classList.remove('is-active');
+          });
+        }
+
+        /* --- 3b. Entrance Choreography via Anime.js v4 --- */
+        var hasAnimeV4 =
+          typeof window.anime === 'object' &&
+          window.anime !== null &&
+          typeof window.anime.animate === 'function' &&
+          typeof window.anime.createTimeline === 'function' &&
+          typeof window.anime.stagger === 'function';
+
+        if (hasAnimeV4 && !isReducedMotion()) {
+          var anime = window.anime;
+          var root = document.documentElement;
+
+          root.classList.add('anim-pending');
+
+          var failsafeTimer = window.setTimeout(function () {
+            root.classList.remove('anim-pending');
+          }, 2400);
+
+          try {
+            var tl = anime.createTimeline({
+              defaults: {
+                ease: 'outExpo'
+              },
+              onComplete: function () {
+                window.clearTimeout(failsafeTimer);
+                root.classList.remove('anim-pending');
+              }
+            });
+
+            // 1) Water droplet SVG stroke drawing
+            if (anime.svg && typeof anime.svg.createDrawable === 'function') {
+              var dropletPaths = anime.svg.createDrawable('.droplet-stroke');
+              tl.add(dropletPaths, {
+                draw: ['0 0', '0 1'],
+                duration: 920,
+                delay: anime.stagger(180),
+                ease: 'inOutSine'
+              }, 0);
+            }
+
+            tl.add('.droplet-fill', {
+              opacity: [0, 0.24],
+              duration: 560,
+              ease: 'outQuad'
+            }, 420);
+
+            // 2) "Drizzle" title letter-by-letter stagger
+            tl.add('.title-char', {
+              translateY: [26, 0],
+              opacity: [0, 1],
+              filter: ['blur(10px)', 'blur(0px)'],
+              duration: 800,
+              delay: anime.stagger(58),
+              ease: 'outExpo'
+            }, 160);
+
+            // 3) Glassmorphism buttons stagger entrance
+            tl.add('.btn-reveal', {
+              translateY: [24, 0],
+              scale: [0.96, 1],
+              opacity: [0, 1],
+              duration: 740,
+              delay: anime.stagger(110),
+              ease: 'outExpo'
+            }, 540);
+          } catch (err) {
+            window.clearTimeout(failsafeTimer);
+            root.classList.remove('anim-pending');
+          }
+        }
+
+        // Live reaction if user toggles prefers-reduced-motion in OS
+        if (typeof reducedMotionQuery.addEventListener === 'function') {
+          reducedMotionQuery.addEventListener('change', function (e) {
+            if (e.matches) {
+              rainController.stop();
+              stopCursorGlow();
+              document.documentElement.classList.remove('anim-pending');
+            } else {
+              rainController.start();
+            }
+          });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initEnhancedMotion);
+      } else {
+        initEnhancedMotion();
+      }
+    })();
+  </script>
+</body>
+</html>
