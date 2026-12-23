@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Drizzle">
-  <meta name="theme-color" content="#050d1f">
+  <meta name="description" content="Drizzle — rain, rendered.">
+  <meta name="theme-color" content="#040814">
   <title>Drizzle</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050d1f'/%3E%3Cpath d='M32 10C32 10 15 30.5 15 41.5C15 50.6 22.6 57 32 57C41.4 57 49 50.6 49 41.5C49 30.5 32 10 32 10Z' fill='none' stroke='%2388ceff' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23040814'/%3E%3Cpath d='M32 10C32 10 15 30.5 15 41.5C15 50.6 22.6 57 32 57C41.4 57 49 50.6 49 41.5C49 30.5 32 10 32 10Z' fill='none' stroke='%232f7bff' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='10' r='3' fill='%23ff7eb6'/%3E%3C/svg%3E">
+  <!-- Display typography (CDN fallback to heavy system sans & Georgia) / 字体 CDN 挂了自动回退系统粗黑 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter+Tight:wght@400;600;800;900&display=swap">
   <style>
+    /* =========================================================================
+       1. Design Tokens & Reset / 视觉变量与基础重置
+       ========================================================================= */
     :root {
-      --bg-top: #050d1f;
-      --bg-mid: #07142b;
-      --bg-bottom: #0a1a33;
-      --surface: rgba(11, 26, 52, 0.56);
-      --surface-hover: rgba(16, 38, 76, 0.76);
-      --border: rgba(142, 192, 255, 0.20);
-      --border-strong: rgba(130, 204, 255, 0.62);
-      --text-heading: #f0f6ff;
-      --text-body: #d3e2f7;
-      --accent: #82ccff;
-      --radius-btn: 16px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+      --bg-void: #040814;
+      --bg-deep: #071a4d;
+      --blue-electric: #1e5bff;
+      --blue-bright: #2f7bff;
+      --ink-white: #f4f8ff;
+      --ink-muted: rgba(244, 248, 255, 0.74);
+      --pink-accent: #ff7eb6;
+      --glass-border: rgba(164, 206, 255, 0.24);
+      --font-display: "Archivo Black", "Inter Tight", "Arial Black", "Helvetica Neue", system-ui, -apple-system, sans-serif;
+      --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     *,
@@ -30,339 +37,861 @@
     }
 
     html {
-      background-color: var(--bg-top);
-      color: var(--text-body);
+      background-color: var(--bg-void);
+      color: var(--ink-white);
       font-family: var(--font-sans);
-      line-height: 1.5;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       overflow-x: clip;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
     }
 
     body {
       margin: 0;
       min-height: 100vh;
-      min-height: 100svh;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background-color: var(--bg-void);
+      color: var(--ink-white);
       overflow-x: clip;
-      background:
-        radial-gradient(ellipse 72% 52% at 50% 42%, rgba(56, 134, 232, 0.16) 0%, transparent 66%),
-        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 126, 218, 0.19) 0%, transparent 65%),
-        radial-gradient(ellipse 65% 45% at 85% 100%, rgba(28, 96, 168, 0.16) 0%, transparent 70%),
-        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bottom) 100%);
-      color: var(--text-body);
+      max-width: 100%;
+      position: relative;
     }
 
-    /* Full-screen rain canvas */
+    /* Hide native cursor only on fine pointers after JS cursor init / 仅桌面精细指针且 JS 初始化后隐藏原生光标 */
+    html.has-custom-cursor,
+    html.has-custom-cursor * {
+      cursor: none !important;
+    }
+
+    ::selection {
+      background: var(--blue-electric);
+      color: var(--ink-white);
+    }
+
+    /* =========================================================================
+       2. Fixed Atmospheric Backdrop & Unified Particle Canvas / 固定背景层与单循环粒子雨幕
+       ========================================================================= */
+    .atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 74% 58% at 50% 38%, rgba(16, 48, 134, 0.52) 0%, rgba(7, 26, 77, 0.28) 46%, transparent 76%),
+        linear-gradient(180deg, var(--bg-void) 0%, #050f2b 55%, var(--bg-void) 100%);
+    }
+
+    /* Electric blue warp bloom controlled by scroll / 随滚动推进的电光蓝底色渐变 */
+    .atmosphere-warp {
+      position: absolute;
+      inset: -12%;
+      opacity: 0;
+      will-change: opacity, transform;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(47, 123, 255, 0.92) 0%, rgba(30, 91, 255, 0.72) 28%, rgba(7, 26, 77, 0.88) 66%, rgba(4, 8, 20, 0.95) 100%);
+      transform: scale(0.92);
+    }
+
+    /* Calm luminous horizon bloom for Ribbon & Links / 缎带幕与链接幕柔和深蓝微光 */
+    .atmosphere-flow {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      will-change: opacity;
+      background:
+        radial-gradient(ellipse 84% 48% at 50% 52%, rgba(30, 91, 255, 0.34) 0%, rgba(7, 26, 77, 0.44) 48%, transparent 78%);
+    }
+
     #rain-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 0;
+      z-index: 1;
       pointer-events: none;
       display: block;
     }
 
-    /* Fixed clipping layer for cursor / ambient glow */
-    .glow-layer {
+    /* Subtle right-edge scroll film progress hairline / 右侧极细滚动进度线 */
+    .scroll-rail {
+      position: fixed;
+      top: 16vh;
+      right: 12px;
+      width: 2px;
+      height: 68vh;
+      z-index: 40;
+      pointer-events: none;
+      background: rgba(244, 248, 255, 0.08);
+      border-radius: 2px;
+    }
+
+    .scroll-rail-fill {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: top center;
+      transform: scaleY(0);
+      background: linear-gradient(180deg, rgba(47, 123, 255, 0.35) 0%, var(--blue-bright) 78%, var(--pink-accent) 100%);
+      border-radius: 2px;
+      will-change: transform;
+    }
+
+    @media (max-width: 768px) {
+      .scroll-rail {
+        right: 6px;
+      }
+    }
+
+    /* =========================================================================
+       3. Custom Circular Cursor (ola spring) / 自定义圆形光标
+       ========================================================================= */
+    .cursor-layer {
       position: fixed;
       inset: 0;
-      overflow: hidden;
+      z-index: 9000;
       pointer-events: none;
-      z-index: 1;
+      overflow: hidden;
+      display: none;
     }
 
-    /* Radial glow follower (desktop: ola spring; touch: gentle ambient drift) */
-    #cursor-glow {
-      position: absolute;
+    html.has-custom-cursor .cursor-layer {
+      display: block;
+    }
+
+    #cursor-ring,
+    #cursor-dot {
+      position: fixed;
       top: 0;
       left: 0;
-      width: 460px;
-      height: 460px;
-      margin: -230px 0 0 -230px;
       border-radius: 50%;
-      background: radial-gradient(
-        circle,
-        rgba(126, 202, 255, 0.24) 0%,
-        rgba(72, 152, 238, 0.11) 34%,
-        rgba(38, 102, 188, 0.03) 60%,
-        transparent 75%
-      );
-      mix-blend-mode: screen;
-      opacity: 0;
       pointer-events: none;
+      opacity: 0;
       will-change: transform, opacity;
-      transition: opacity 0.45s ease;
     }
 
-    #cursor-glow.is-active {
+    #cursor-ring {
+      width: 34px;
+      height: 34px;
+      margin: -17px 0 0 -17px;
+      border: 1.5px solid rgba(244, 248, 255, 0.78);
+      background-color: transparent;
+      transition:
+        width 240ms var(--ease-out),
+        height 240ms var(--ease-out),
+        margin 240ms var(--ease-out),
+        border-color 240ms var(--ease-out),
+        background-color 240ms var(--ease-out),
+        opacity 240ms ease;
+    }
+
+    #cursor-dot {
+      width: 5px;
+      height: 5px;
+      margin: -2.5px 0 0 -2.5px;
+      background-color: var(--pink-accent);
+      box-shadow: 0 0 10px rgba(255, 126, 182, 0.85);
+      transition: opacity 200ms ease, background-color 200ms ease;
+    }
+
+    .cursor-layer.is-visible #cursor-ring,
+    .cursor-layer.is-visible #cursor-dot {
       opacity: 1;
     }
 
-    @keyframes ambient-glow-drift {
-      0% {
-        transform: translate3d(38vw, 34vh, 0) scale(0.95);
-      }
-      33% {
-        transform: translate3d(62vw, 44vh, 0) scale(1.06);
-      }
-      66% {
-        transform: translate3d(46vw, 58vh, 0) scale(0.98);
-      }
-      100% {
-        transform: translate3d(38vw, 34vh, 0) scale(0.95);
-      }
+    .cursor-layer.is-hover #cursor-ring {
+      width: 58px;
+      height: 58px;
+      margin: -29px 0 0 -29px;
+      border-color: var(--pink-accent);
+      background-color: rgba(255, 126, 182, 0.16);
+    }
+
+    .cursor-layer.is-hover #cursor-dot {
+      background-color: var(--ink-white);
     }
 
     @media (hover: none), (pointer: coarse) {
-      #cursor-glow {
-        width: 340px;
-        height: 340px;
-        margin: -170px 0 0 -170px;
-        opacity: 0.72;
-        animation: ambient-glow-drift 18s ease-in-out infinite;
+      .cursor-layer {
+        display: none !important;
       }
     }
 
-    /* Centered single-screen stage */
-    .stage {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 640px;
-      padding: clamp(2rem, 6vh, 3.5rem) clamp(1.25rem, 5vw, 2rem);
+    /* =========================================================================
+       4. Full-Screen Droplet Loader (<=1.2s, CSS auto-fade fallback) / 加载器
+       ========================================================================= */
+    @keyframes loader-auto-fade {
+      0% {
+        opacity: 1;
+        visibility: visible;
+      }
+      100% {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    @keyframes loader-drop-fallback {
+      0% {
+        transform: perspective(500px) rotateY(-18deg) scale(0.92);
+        opacity: 0.4;
+      }
+      55% {
+        transform: perspective(500px) rotateY(10deg) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: perspective(500px) rotateY(0deg) scale(1.04);
+        opacity: 1;
+      }
+    }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      gap: clamp(1.1rem, 2.8vh, 1.75rem);
+      background:
+        radial-gradient(circle at 50% 48%, rgba(30, 91, 255, 0.22) 0%, rgba(7, 26, 77, 0.65) 45%, var(--bg-void) 82%);
+      pointer-events: none;
+      /* Pure CSS fail-safe guarantees loader never blocks past 1.15s / 纯 CSS 兜底保证 1.15s 内淡出 */
+      animation: loader-auto-fade 0.36s ease-out 0.78s forwards;
     }
 
-    .droplet-wrap {
-      width: clamp(50px, 9vw, 66px);
-      height: clamp(62px, 11vw, 80px);
-      flex-shrink: 0;
-      filter: drop-shadow(0 0 22px rgba(114, 194, 255, 0.34));
+    #loader.is-js-driven {
+      animation: none;
     }
 
-    .droplet-svg {
+    #loader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      display: none;
+    }
+
+    .loader-mark {
+      width: 72px;
+      height: 88px;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      animation: loader-drop-fallback 0.72s var(--ease-out) forwards;
+    }
+
+    #loader.is-js-driven .loader-mark {
+      animation: none;
+    }
+
+    .loader-mark svg {
       width: 100%;
       height: 100%;
       overflow: visible;
       display: block;
+      filter: drop-shadow(0 0 24px rgba(47, 123, 255, 0.48));
     }
 
-    .droplet-fill {
-      opacity: 0.24;
-      transition: opacity 0.6s ease;
+    /* =========================================================================
+       5. Main Scroll-Film Layout (~520vh) / 主滚动电影结构
+       ========================================================================= */
+    .film {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+    }
+
+    /* Shared editorial typography / 共用排版样式 */
+    .eyebrow {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-sans);
+      font-size: clamp(0.68rem, 0.88vw, 0.82rem);
+      font-weight: 600;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: rgba(244, 248, 255, 0.88);
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--pink-accent);
+      box-shadow: 0 0 12px rgba(255, 126, 182, 0.9);
+      flex-shrink: 0;
+    }
+
+    .annotation {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.02rem, 1.55vw, 1.42rem);
+      letter-spacing: 0.015em;
+      color: rgba(244, 248, 255, 0.8);
+    }
+
+    /* Giant full-bleed wordmark base / 巨型贴边出血字标 */
+    .wordmark {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(3.95rem, 19.6vw, 22rem);
+      line-height: 0.85;
+      letter-spacing: -0.055em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      user-select: none;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+    }
+
+    .wordmark-char {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    .wordmark-char.is-solid {
+      color: var(--ink-white);
+    }
+
+    .wordmark-char.is-stroke {
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(244, 248, 255, 0.92);
+      -webkit-text-fill-color: rgba(244, 248, 255, var(--fill-a, 0));
+    }
+
+    /* =========================================================================
+       ACT 1 & 2: Hero + Traverse (Sticky 255vh) / 首屏 + 穿越幕
+       ========================================================================= */
+    .sec-hero {
+      position: relative;
+      height: 255vh;
+    }
+
+    .hero-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      width: 100%;
+      overflow: clip;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(1.4rem, 3.8vh, 2.75rem) clamp(1.25rem, 3.8vw, 3.25rem) clamp(1.2rem, 3vh, 2.2rem);
+    }
+
+    .hero-meta {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      will-change: opacity, transform;
+    }
+
+    .hero-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1 1 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: clamp(1.6rem, 5.2vh, 3.8rem);
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .hero-wordmark-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform-origin: 50% 52%;
+      will-change: transform, opacity;
     }
 
     .hero-title {
-      margin: 0;
-      font-size: clamp(3.1rem, 11vw, 5.6rem);
-      font-weight: 700;
-      line-height: 1.04;
-      letter-spacing: -0.035em;
-      color: var(--text-heading);
-      display: inline-flex;
-      flex-wrap: nowrap;
-      align-items: baseline;
-      filter: drop-shadow(0 10px 28px rgba(72, 162, 255, 0.22));
+      /* Edge-to-edge full bleed inside clipped stage / 占满下半屏贴边出血 */
+      font-size: clamp(4.8rem, calc(26vw * var(--wm-fit, 1)), 29rem);
+      line-height: 0.84;
+      text-shadow: 0 20px 68px rgba(4, 10, 30, 0.52);
     }
 
-    .title-char {
-      display: inline-block;
-      background: linear-gradient(180deg, #f6faff 14%, #b3dcff 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      will-change: transform, opacity, filter;
-    }
-
-    /* Social links */
-    .links-nav {
-      margin-top: clamp(0.65rem, 1.8vh, 1.15rem);
-      width: 100%;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: clamp(0.85rem, 2.5vw, 1.15rem);
-    }
-
-    /* Outer wrapper isolates Anime.js entrance transform from 3D hover tilt */
-    .btn-reveal {
-      display: flex;
-      perspective: 900px;
-    }
-
-    .link-btn {
+    /* Bottom scroll hint / 底部滚动提示细线 */
+    .scroll-cue {
       position: relative;
-      display: inline-flex;
+      z-index: 3;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
       gap: 0.65rem;
-      min-width: 152px;
-      padding: 0.92rem 1.75rem;
-      border-radius: var(--radius-btn);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow:
-        inset 0 1px 0 rgba(208, 234, 255, 0.14),
-        0 14px 34px rgba(2, 8, 22, 0.36);
-      color: var(--text-heading);
-      text-decoration: none;
-      font-size: 1rem;
+      will-change: opacity, transform;
+    }
+
+    .scroll-cue-label {
+      font-size: 0.66rem;
       font-weight: 600;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: rgba(244, 248, 255, 0.72);
+      padding-left: 0.35em;
+    }
+
+    .scroll-cue-line {
+      position: relative;
+      width: 1px;
+      height: 44px;
+      background: linear-gradient(180deg, rgba(244, 248, 255, 0.52) 0%, rgba(255, 126, 182, 0.92) 100%);
       overflow: hidden;
-      transform-style: preserve-3d;
-      will-change: transform;
-      transition:
-        border-color 0.28s ease,
-        background-color 0.28s ease,
-        box-shadow 0.3s ease,
-        color 0.25s ease,
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .link-btn svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
-      flex-shrink: 0;
-      position: relative;
-      z-index: 1;
-      transition: transform 0.25s ease, color 0.25s ease;
+    @keyframes scroll-drop-pulse {
+      0% {
+        transform: translateY(-100%);
+        opacity: 0;
+      }
+      35% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(340%);
+        opacity: 0;
+      }
     }
 
-    .link-btn span {
-      position: relative;
-      z-index: 1;
-    }
-
-    /* Gloss sweep pseudo-element */
-    .link-btn::before {
+    .scroll-cue-line::after {
       content: "";
       position: absolute;
-      inset: -12% -75%;
-      background: linear-gradient(
-        112deg,
-        transparent 34%,
-        rgba(170, 220, 255, 0.10) 45%,
-        rgba(225, 246, 255, 0.28) 50%,
-        rgba(170, 220, 255, 0.09) 55%,
-        transparent 66%
-      );
-      transform: translateX(-68%) skewX(-14deg);
-      opacity: 0;
-      pointer-events: none;
-      transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 14px;
+      background: linear-gradient(180deg, transparent, var(--ink-white));
+      animation: scroll-drop-pulse 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     }
 
-    /* Cursor-following specular highlight on hover */
-    .link-btn::after {
+    /* =========================================================================
+       ACT 3: Water Ribbon (Sticky 150vh, seamless overlap -50vh) / 水流缎带幕
+       ========================================================================= */
+    .sec-ribbon {
+      position: relative;
+      height: 150vh;
+      margin-top: -50vh;
+    }
+
+    .ribbon-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      width: 100%;
+      overflow: clip;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ribbon-svg {
+      width: 100%;
+      height: min(76vh, 660px);
+      display: block;
+      overflow: visible;
+    }
+
+    .ribbon-path-glow {
+      fill: none;
+      stroke: var(--blue-electric);
+      stroke-width: 16;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.28;
+    }
+
+    .ribbon-path-mid {
+      fill: none;
+      stroke: url(#ribbon-stroke-grad);
+      stroke-width: 4.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.92;
+    }
+
+    .ribbon-path-core {
+      fill: none;
+      stroke: var(--ink-white);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.95;
+    }
+
+    .ribbon-caption {
+      position: absolute;
+      left: clamp(1.25rem, 4.5vw, 3.8rem);
+      bottom: clamp(2.2rem, 8vh, 5rem);
+      z-index: 3;
+      will-change: opacity, transform;
+    }
+
+    .ribbon-caption .annotation {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .ribbon-caption .annotation::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--pink-accent), rgba(244, 248, 255, 0.55));
+      display: inline-block;
+    }
+
+    /* =========================================================================
+       ACT 4: Links (108vh) / 链接幕（玻璃拟态深蓝大卡 + 3D 翻面转正）
+       ========================================================================= */
+    .sec-links {
+      position: relative;
+      min-height: 108vh;
+      min-height: 108svh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(3.5rem, 9vh, 6.5rem) clamp(1.25rem, 4.5vw, 3.5rem) clamp(5rem, 12vh, 8.5rem);
+      overflow: clip;
+    }
+
+    .links-grid {
+      width: 100%;
+      max-width: 1180px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(1.25rem, 3.2vw, 2.6rem);
+      perspective: 1400px;
+    }
+
+    /* Outer wrapper receives scroll-scrubbed 3D un-fanning; inner anchor handles clean hover */
+    .card-stage {
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    .link-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: clamp(248px, 40vh, 390px);
+      padding: clamp(1.6rem, 3.2vw, 2.75rem);
+      border-radius: 24px;
+      text-decoration: none;
+      color: var(--ink-white);
+      background: linear-gradient(155deg, rgba(16, 46, 122, 0.58) 0%, rgba(7, 22, 66, 0.74) 100%);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow:
+        inset 0 1px 0 rgba(244, 248, 255, 0.16),
+        0 24px 60px rgba(2, 6, 18, 0.48);
+      overflow: hidden;
+      transition:
+        background-color 300ms ease-out,
+        color 300ms ease-out,
+        border-color 300ms ease-out,
+        transform 320ms ease-out,
+        box-shadow 320ms ease-out;
+    }
+
+    /* Subtle top edge sheen inside glass card / 玻璃顶缘微光 */
+    .link-card::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(
-        220px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(148, 214, 255, 0.18),
-        transparent 68%
-      );
-      opacity: 0;
+      background: radial-gradient(circle at 18% 12%, rgba(47, 123, 255, 0.24), transparent 58%);
+      opacity: 1;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 300ms ease-out;
+    }
+
+    .card-top,
+    .card-label {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .card-brand-icon {
+      width: clamp(34px, 3.6vw, 46px);
+      height: clamp(34px, 3.6vw, 46px);
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .card-arrow-wrap {
+      width: clamp(44px, 4.4vw, 54px);
+      height: clamp(44px, 4.4vw, 54px);
+      border-radius: 50%;
+      border: 1px solid rgba(244, 248, 255, 0.26);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 280ms ease-out, background-color 280ms ease-out;
+    }
+
+    .card-arrow-icon {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 280ms ease-out;
+    }
+
+    .card-label {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.8rem, 5.8vw, 5.4rem);
+      line-height: 0.9;
+      letter-spacing: -0.045em;
+      margin-top: clamp(3.2rem, 8vh, 5.5rem);
+      display: block;
+    }
+
+    /* Hover: inverted white fill + deep navy ink + upright lift + thin pink border / 填充反色 + 回正上浮 + 粉色细边 */
+    @media (hover: hover) and (pointer: fine) {
+      .link-card:hover {
+        background: var(--ink-white);
+        color: var(--bg-deep);
+        border-color: var(--pink-accent);
+        transform: translateY(-6px);
+        box-shadow:
+          0 28px 64px rgba(2, 6, 18, 0.56),
+          0 0 0 1px rgba(255, 126, 182, 0.55),
+          0 0 38px rgba(30, 91, 255, 0.26);
+      }
+
+      .link-card:hover::before {
+        opacity: 0;
+      }
+
+      .link-card:hover .card-arrow-wrap {
+        border-color: rgba(255, 126, 182, 0.85);
+        background-color: rgba(7, 26, 77, 0.06);
+      }
+
+      .link-card:hover .card-arrow-icon {
+        transform: translate(3px, -3px);
+      }
+    }
+
+    .link-card:focus-visible {
+      outline: 2px solid var(--pink-accent);
+      outline-offset: 5px;
+      border-color: var(--pink-accent);
+    }
+
+    /* =========================================================================
+       ACT 5: Footer (60vh) / 页尾（底部裁切巨型描边 DRIZZLE + 回顶按钮）
+       ========================================================================= */
+    .sec-footer {
+      position: relative;
+      height: 58vh;
+      min-height: 360px;
+      width: 100%;
+      overflow: clip;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(2rem, 5vh, 3.6rem) clamp(1.25rem, 3.8vw, 3.25rem) 0;
+    }
+
+    /* Thin luminous hairline at footer top / 页尾顶部微光细线 */
+    .sec-footer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: clamp(1.25rem, 3.8vw, 3.25rem);
+      right: clamp(1.25rem, 3.8vw, 3.25rem);
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(164, 206, 255, 0.24) 24%,
+        rgba(255, 126, 182, 0.65) 50%,
+        rgba(164, 206, 255, 0.24) 76%,
+        transparent 100%
+      );
+    }
+
+    .footer-bar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+
+    .footer-copy {
+      margin: 0;
+      font-size: clamp(0.68rem, 0.88vw, 0.8rem);
+      font-weight: 600;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .top-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.78rem 1.35rem;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 248, 255, 0.34);
+      background: rgba(7, 26, 77, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-white);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition:
+        background-color 280ms ease-out,
+        color 280ms ease-out,
+        border-color 280ms ease-out,
+        transform 280ms ease-out;
+    }
+
+    .top-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     @media (hover: hover) and (pointer: fine) {
-      .link-btn:hover {
-        border-color: var(--border-strong);
-        background: var(--surface-hover);
-        box-shadow:
-          inset 0 1px 0 rgba(220, 242, 255, 0.24),
-          0 20px 42px rgba(2, 10, 28, 0.50),
-          0 0 28px rgba(108, 192, 255, 0.20);
-      }
-
-      .link-btn:hover::before {
-        opacity: 1;
-        transform: translateX(68%) skewX(-14deg);
-      }
-
-      .link-btn:hover::after {
-        opacity: 1;
-      }
-
-      .link-btn:hover svg {
-        color: var(--accent);
-        transform: scale(1.06);
+      .top-btn:hover {
+        background: var(--ink-white);
+        color: var(--bg-deep);
+        border-color: var(--pink-accent);
+        transform: translateY(-4px);
       }
     }
 
-    .link-btn.is-tilting {
-      transition:
-        border-color 0.28s ease,
-        background-color 0.28s ease,
-        box-shadow 0.3s ease,
-        color 0.25s ease,
-        transform 0.08s linear;
-    }
-
-    .link-btn:active {
-      transform: scale(0.98);
-    }
-
-    .link-btn:focus-visible {
-      outline: 2px solid var(--accent);
+    .top-btn:focus-visible {
+      outline: 2px solid var(--pink-accent);
       outline-offset: 4px;
-      border-color: var(--border-strong);
-      box-shadow:
-        inset 0 1px 0 rgba(220, 242, 255, 0.24),
-        0 0 0 6px rgba(130, 204, 255, 0.16);
     }
 
-    /*
-     * Progressive enhancement:
-     * Title and buttons are ALWAYS visible and clickable by default.
-     * JS adds .anim-pending only after confirming Anime.js loaded & motion is allowed.
-     */
-    html.anim-pending .title-char {
-      opacity: 0;
-      transform: translateY(26px);
-      filter: blur(10px);
+    .footer-wordmark-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      pointer-events: none;
+      margin-top: auto;
     }
 
-    html.anim-pending .droplet-fill {
-      opacity: 0;
+    .footer-wordmark {
+      font-size: clamp(4.8rem, calc(26vw * var(--wm-fit, 1)), 29rem);
+      line-height: 0.82;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(244, 248, 255, 0.84);
+      -webkit-text-fill-color: transparent;
+      transform: translateY(35%);
     }
 
-    html.anim-pending .btn-reveal {
-      opacity: 0;
-      transform: translateY(24px) scale(0.96);
-    }
+    /* =========================================================================
+       6. Responsive Breakpoints (Mobile 390x844 etc.) / 移动端适配
+       ========================================================================= */
+    @media (max-width: 768px) {
+      .wordmark-char.is-stroke,
+      .footer-wordmark {
+        -webkit-text-stroke-width: 1.5px;
+      }
 
-    /* Mobile layout */
-    @media (max-width: 420px) {
-      .link-btn {
-        min-width: 142px;
-        padding: 0.86rem 1.35rem;
-        font-size: 0.96rem;
+      .hero-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.55rem;
+      }
+
+      .hero-stage {
+        padding-bottom: clamp(2.8rem, 10vh, 5.5rem);
+      }
+
+      .hero-title,
+      .footer-wordmark {
+        font-size: clamp(4.4rem, calc(25.8vw * var(--wm-fit, 1)), 10rem);
+      }
+
+      .links-grid {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+      }
+
+      .link-card {
+        min-height: 204px;
+        border-radius: 20px;
+      }
+
+      .card-label {
+        font-size: clamp(2.6rem, 12vw, 3.6rem);
+        margin-top: 2.5rem;
+      }
+
+      .ribbon-svg {
+        height: 54vh;
+      }
+
+      .sec-footer {
+        height: 56vh;
+        min-height: 310px;
       }
     }
 
-    /* Reduced motion override */
+    /* =========================================================================
+       7. Reduced Motion: Static Final State / 减弱动态偏好：静态终态
+       ========================================================================= */
     @media (prefers-reduced-motion: reduce) {
+      #loader,
       #rain-canvas,
-      .glow-layer,
-      #cursor-glow {
+      .cursor-layer,
+      .scroll-cue,
+      .scroll-rail {
         display: none !important;
       }
 
@@ -371,101 +900,251 @@
       *::after {
         animation: none !important;
         animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
 
-      .title-char,
-      .btn-reveal {
-        opacity: 1 !important;
-        transform: none !important;
-        filter: none !important;
+      .sec-hero,
+      .sec-ribbon {
+        height: auto;
+        margin-top: 0;
       }
 
-      .droplet-fill {
-        opacity: 0.24 !important;
+      .hero-sticky,
+      .ribbon-sticky {
+        position: relative;
+        height: auto;
+        min-height: 76vh;
+      }
+
+      .wordmark-char.is-stroke {
+        color: var(--ink-white) !important;
+        -webkit-text-fill-color: var(--ink-white) !important;
+      }
+
+      .hero-wordmark-wrap,
+      .hero-meta,
+      .ribbon-caption,
+      .card-stage {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      .atmosphere-warp {
+        opacity: 0 !important;
+      }
+
+      .atmosphere-flow {
+        opacity: 0.5 !important;
       }
     }
   </style>
 </head>
 <body>
-  <canvas id="rain-canvas" aria-hidden="true"></canvas>
-  <div class="glow-layer" aria-hidden="true">
-    <div id="cursor-glow"></div>
+  <!-- Fixed background atmosphere / 固定深蓝电光蓝渐变背景 -->
+  <div class="atmosphere" aria-hidden="true">
+    <div class="atmosphere-warp" id="atmosphere-warp"></div>
+    <div class="atmosphere-flow" id="atmosphere-flow"></div>
   </div>
 
-  <main class="stage">
-    <div class="droplet-wrap" aria-hidden="true">
-      <svg class="droplet-svg" viewBox="0 0 56 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Unified cross-act particle rain canvas / 跨幕变形单循环粒子雨幕 -->
+  <canvas id="rain-canvas" aria-hidden="true"></canvas>
+
+  <!-- Minimal film scroll progress rail / 右侧极细滚动进度线 -->
+  <div class="scroll-rail" aria-hidden="true">
+    <div class="scroll-rail-fill" id="scroll-rail-fill"></div>
+  </div>
+
+  <!-- Custom spring cursor (desktop fine pointer only) / 自定义弹簧光标 -->
+  <div class="cursor-layer" id="cursor-layer" aria-hidden="true">
+    <div id="cursor-ring"></div>
+    <div id="cursor-dot"></div>
+  </div>
+
+  <!-- Full-screen droplet loader (<=1.2s, auto-fades even without JS) / 全屏水滴加载器 -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader-mark" id="loader-mark">
+      <svg viewBox="0 0 64 78" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="drop-stroke-grad" x1="28" y1="4" x2="28" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#d4f0ff"/>
-            <stop offset="55%" stop-color="#7ecaff"/>
-            <stop offset="100%" stop-color="#4e9ae8"/>
-          </linearGradient>
-          <linearGradient id="drop-fill-grad" x1="28" y1="8" x2="28" y2="62" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#a8dcff"/>
-            <stop offset="100%" stop-color="#2b6cb8"/>
+          <linearGradient id="loader-stroke-grad" x1="32" y1="6" x2="32" y2="72" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f4f8ff"/>
+            <stop offset="55%" stop-color="#2f7bff"/>
+            <stop offset="100%" stop-color="#1e5bff"/>
           </linearGradient>
         </defs>
         <path
-          class="droplet-fill"
-          d="M28 5C28 5 9 28.6 9 43.2C9 54.1 17.5 62.5 28 62.5C38.5 62.5 47 54.1 47 43.2C47 28.6 28 5 28 5Z"
-          fill="url(#drop-fill-grad)"
-        />
-        <path
-          class="droplet-stroke"
-          d="M28 5C28 5 9 28.6 9 43.2C9 54.1 17.5 62.5 28 62.5C38.5 62.5 47 54.1 47 43.2C47 28.6 28 5 28 5Z"
-          stroke="url(#drop-stroke-grad)"
+          class="loader-path"
+          d="M32 7C32 7 11 33.4 11 49.6C11 61.7 20.4 71 32 71C43.6 71 53 61.7 53 49.6C53 33.4 32 7 32 7Z"
+          stroke="url(#loader-stroke-grad)"
           stroke-width="2.4"
           stroke-linecap="round"
           stroke-linejoin="round"
         />
         <path
-          class="droplet-stroke droplet-highlight"
-          d="M17.5 41.5C17.5 47.6 21.1 52.6 26.2 54.3"
-          stroke="#d7f0ff"
-          stroke-width="2"
+          class="loader-path"
+          d="M20.5 47.8C20.5 54.6 24.6 60.2 30.2 62"
+          stroke="#f4f8ff"
+          stroke-width="1.8"
           stroke-linecap="round"
+          opacity="0.82"
         />
+        <!-- Pink droplet apex spark (<1% accent) / 水滴尖粉色微光点 -->
+        <circle cx="32" cy="7" r="3" fill="#ff7eb6"/>
       </svg>
     </div>
+  </div>
 
-    <h1 class="hero-title" aria-label="Drizzle">
-      <span class="title-char" aria-hidden="true">D</span><span class="title-char" aria-hidden="true">r</span><span class="title-char" aria-hidden="true">i</span><span class="title-char" aria-hidden="true">z</span><span class="title-char" aria-hidden="true">z</span><span class="title-char" aria-hidden="true">l</span><span class="title-char" aria-hidden="true">e</span>
-    </h1>
+  <main class="film">
+    <!-- ACT 1 & 2: Hero + Traverse / 首屏 + 穿越幕 -->
+    <section class="sec-hero" id="sec-hero" aria-label="Hero">
+      <div class="hero-sticky">
+        <header class="hero-meta" id="hero-meta">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>RAIN, RENDERED.</span>
+          </p>
+          <p class="annotation">a quiet downpour</p>
+        </header>
 
-    <nav class="links-nav" aria-label="Links">
-      <div class="btn-reveal">
-        <a
-          class="link-btn"
-          href="https://github.com/frostulent"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub"
+        <div class="hero-stage">
+          <div class="hero-wordmark-wrap" id="hero-wordmark-wrap">
+            <h1 class="wordmark hero-title" aria-label="DRIZZLE">
+              <span class="wordmark-char is-solid" aria-hidden="true">D</span><span class="wordmark-char is-stroke" data-fill-order="0" aria-hidden="true">R</span><span class="wordmark-char is-solid" aria-hidden="true">I</span><span class="wordmark-char is-stroke" data-fill-order="1" aria-hidden="true">Z</span><span class="wordmark-char is-solid" aria-hidden="true">Z</span><span class="wordmark-char is-stroke" data-fill-order="2" aria-hidden="true">L</span><span class="wordmark-char is-solid" aria-hidden="true">E</span>
+            </h1>
+          </div>
+        </div>
+
+        <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
+          <span class="scroll-cue-label">SCROLL</span>
+          <span class="scroll-cue-line"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 3: Water Ribbon / 水流缎带幕 -->
+    <section class="sec-ribbon" id="sec-ribbon" aria-label="Flow">
+      <div class="ribbon-sticky">
+        <svg
+          class="ribbon-svg"
+          id="ribbon-svg"
+          viewBox="0 0 1440 720"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
         >
+          <defs>
+            <linearGradient id="ribbon-stroke-grad" x1="0" y1="360" x2="1440" y2="360" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1e5bff" stop-opacity="0.35"/>
+              <stop offset="32%" stop-color="#2f7bff"/>
+              <stop offset="56%" stop-color="#f4f8ff"/>
+              <stop offset="82%" stop-color="#2f7bff"/>
+              <stop offset="100%" stop-color="#ff7eb6"/>
+            </linearGradient>
+            <radialGradient id="ribbon-pink-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff7eb6" stop-opacity="0.95"/>
+              <stop offset="40%" stop-color="#ff7eb6" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#ff7eb6" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="ribbon-blur" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="9"/>
+            </filter>
+          </defs>
+
+          <!-- Sweeping rain wave curling into a central droplet loop / 横贯水波收束成水滴回环 -->
+          <path
+            id="ribbon-glow"
+            class="ribbon-path-glow"
+            filter="url(#ribbon-blur)"
+            d="M -60 445 C 145 275, 315 545, 520 390 C 645 295, 695 160, 725 148 C 760 135, 865 288, 862 404 C 858 518, 766 565, 686 522 C 602 478, 594 358, 696 318 C 836 262, 1020 468, 1215 352 C 1315 292, 1395 278, 1500 315"
+          />
+          <path
+            id="ribbon-mid"
+            class="ribbon-path-mid"
+            d="M -60 445 C 145 275, 315 545, 520 390 C 645 295, 695 160, 725 148 C 760 135, 865 288, 862 404 C 858 518, 766 565, 686 522 C 602 478, 594 358, 696 318 C 836 262, 1020 468, 1215 352 C 1315 292, 1395 278, 1500 315"
+          />
+          <path
+            id="ribbon-core"
+            class="ribbon-path-core"
+            d="M -60 445 C 145 275, 315 545, 520 390 C 645 295, 695 160, 725 148 C 760 135, 865 288, 862 404 C 858 518, 766 565, 686 522 C 602 478, 594 358, 696 318 C 836 262, 1020 468, 1215 352 C 1315 292, 1395 278, 1500 315"
+          />
+
+          <!-- Leading pink luminous spark / 线头粉色光点 -->
+          <g id="ribbon-head" transform="translate(725, 148)">
+            <circle r="22" fill="url(#ribbon-pink-halo)"/>
+            <circle r="5.2" fill="#ff7eb6"/>
+            <circle r="2" fill="#f4f8ff"/>
+          </g>
+        </svg>
+
+        <div class="ribbon-caption" id="ribbon-caption">
+          <p class="annotation">every drop, on cue</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 4: Links / 链接幕 -->
+    <section class="sec-links" id="sec-links" aria-label="Links">
+      <nav class="links-grid" aria-label="External links">
+        <div class="card-stage" data-card-side="-1">
+          <a
+            class="link-card"
+            href="https://github.com/frostulent"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
+          >
+            <div class="card-top">
+              <svg class="card-brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.52.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.08 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.02 10.02 0 0 1 5.26 0c2-1.36 2.88-1.08 2.88-1.08.58 1.45.22 2.52.11 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.72.97.72 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.73.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z"/>
+              </svg>
+              <span class="card-arrow-wrap" aria-hidden="true">
+                <svg class="card-arrow-icon" viewBox="0 0 24 24">
+                  <path d="M7 17L17 7M9 7H17V15"/>
+                </svg>
+              </span>
+            </div>
+            <span class="card-label">GitHub</span>
+          </a>
+        </div>
+
+        <div class="card-stage" data-card-side="1">
+          <a
+            class="link-card"
+            href="https://x.com/Drizzlinnng"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="X"
+          >
+            <div class="card-top">
+              <svg class="card-brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/>
+              </svg>
+              <span class="card-arrow-wrap" aria-hidden="true">
+                <svg class="card-arrow-icon" viewBox="0 0 24 24">
+                  <path d="M7 17L17 7M9 7H17V15"/>
+                </svg>
+              </span>
+            </div>
+            <span class="card-label">X</span>
+          </a>
+        </div>
+      </nav>
+    </section>
+
+    <!-- ACT 5: Footer / 页尾 -->
+    <footer class="sec-footer" id="sec-footer">
+      <div class="footer-bar">
+        <p class="footer-copy">DRIZZLE — RAIN IS A DECISION</p>
+        <button type="button" class="top-btn" id="back-to-top" aria-label="Back to top">
+          <span>BACK TO TOP</span>
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.52.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.08 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.02 10.02 0 0 1 5.26 0c2-1.36 2.88-1.08 2.88-1.08.58 1.45.22 2.52.11 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.72.97.72 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.73.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z"/>
+            <path d="M12 19V5M6 11L12 5L18 11"/>
           </svg>
-          <span>GitHub</span>
-        </a>
+        </button>
       </div>
 
-      <div class="btn-reveal">
-        <a
-          class="link-btn"
-          href="https://x.com/Drizzlinnng"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="X"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/>
-          </svg>
-          <span>X</span>
-        </a>
+      <div class="footer-wordmark-wrap" aria-hidden="true">
+        <div class="wordmark footer-wordmark">DRIZZLE</div>
       </div>
-    </nav>
+    </footer>
   </main>
 
   <!-- Anime.js v4 UMD (global: anime) & ola (global: Ola) -->
@@ -476,162 +1155,750 @@
     (function () {
       'use strict';
 
-      var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       var finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
 
       function isReducedMotion() {
-        return reducedMotionQuery.matches;
+        return reducedQuery.matches;
       }
 
-      /* =========================================================
-       * 1. Full-Screen Night Rain Canvas
-       *    - Adaptive drop count (desktop ~120-160, mobile halved)
-       *    - DPR capped at 2
-       *    - Slanted drizzle + gentle breeze sway + expanding ripples
-       *    - Pauses on document.hidden & stops on reduced-motion
-       * ========================================================= */
-      function initRain() {
+      function clamp01(v) {
+        return v < 0 ? 0 : (v > 1 ? 1 : v);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        var t = clamp01((x - edge0) / (edge1 - edge0));
+        return t * t * (3 - 2 * t);
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInQuad(t) {
+        return t * t;
+      }
+
+      /* =====================================================================
+         1. Back-to-Top Action (always active, respects reduced motion) / 回顶
+         ===================================================================== */
+      function initBackToTop() {
+        var btn = document.getElementById('back-to-top');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          window.scrollTo({
+            top: 0,
+            behavior: isReducedMotion() ? 'auto' : 'smooth'
+          });
+        });
+      }
+
+      /* =====================================================================
+         2. Droplet Loader (Anime.js v4 draw + flip, hard cap <= 1.15s) / 加载器
+         ===================================================================== */
+      function initLoader(onFinish) {
+        var loader = document.getElementById('loader');
+        var mark = document.getElementById('loader-mark');
+        if (!loader) {
+          if (onFinish) onFinish();
+          return;
+        }
+
+        if (isReducedMotion()) {
+          loader.classList.add('is-done');
+          if (loader.parentNode) loader.parentNode.removeChild(loader);
+          if (onFinish) onFinish();
+          return;
+        }
+
+        var finished = false;
+        function done() {
+          if (finished) return;
+          finished = true;
+          loader.classList.add('is-done');
+          if (loader.parentNode) loader.parentNode.removeChild(loader);
+          if (onFinish) onFinish();
+        }
+
+        // Hard deadline failsafe at 1.15s / 最迟 1.15s 强制移除
+        var hardTimer = window.setTimeout(done, 1150);
+
+        var hasAnime =
+          typeof window.anime === 'object' &&
+          window.anime !== null &&
+          typeof window.anime.createTimeline === 'function';
+
+        if (!hasAnime) {
+          // Pure CSS fallback completes at 1.14s / 无 CDN 时走 CSS 动画淡出
+          return;
+        }
+
+        loader.classList.add('is-js-driven');
+        var anime = window.anime;
+
+        try {
+          var tl = anime.createTimeline({
+            onComplete: function () {
+              window.clearTimeout(hardTimer);
+              done();
+            }
+          });
+
+          if (anime.svg && typeof anime.svg.createDrawable === 'function') {
+            var drawables = anime.svg.createDrawable('.loader-path');
+            tl.add(drawables, {
+              draw: ['0 0', '0 1'],
+              duration: 580,
+              delay: anime.stagger ? anime.stagger(90) : 0,
+              ease: 'inOutSine'
+            }, 0);
+          }
+
+          if (mark) {
+            tl.add(mark, {
+              rotateY: [-28, 14, 0],
+              scale: [0.88, 1.02, 1],
+              duration: 720,
+              ease: 'outExpo'
+            }, 40);
+          }
+
+          tl.add(loader, {
+            opacity: [1, 0],
+            duration: 340,
+            ease: 'outQuad'
+          }, 760);
+        } catch (err) {
+          window.clearTimeout(hardTimer);
+          done();
+        }
+      }
+
+      /* =====================================================================
+         3. Custom Circular Cursor (ola spring + vanilla fallback) / 自定义光标
+         ===================================================================== */
+      function createCursorController() {
+        var layer = document.getElementById('cursor-layer');
+        var ring = document.getElementById('cursor-ring');
+        var dot = document.getElementById('cursor-dot');
+        var enabled = false;
+        var visible = false;
+        var rawX = window.innerWidth * 0.5;
+        var rawY = window.innerHeight * 0.5;
+        var springPos = null;
+        var fallbackX = rawX;
+        var fallbackY = rawY;
+        var interactiveSelector = 'a, button, [role="button"]';
+
+        function activate() {
+          if (enabled || !layer || !ring || !dot) return;
+          if (!finePointerQuery.matches || isReducedMotion()) return;
+          enabled = true;
+          document.documentElement.classList.add('has-custom-cursor');
+
+          if (typeof window.Ola === 'function') {
+            springPos = window.Ola({ x: rawX, y: rawY }, 145);
+          }
+        }
+
+        function deactivate() {
+          if (!enabled) return;
+          enabled = false;
+          visible = false;
+          document.documentElement.classList.remove('has-custom-cursor');
+          if (layer) {
+            layer.classList.remove('is-visible');
+            layer.classList.remove('is-hover');
+          }
+        }
+
+        window.addEventListener('pointermove', function (e) {
+          if (!enabled || e.pointerType !== 'mouse') return;
+          rawX = e.clientX;
+          rawY = e.clientY;
+          if (springPos) {
+            springPos.x = rawX;
+            springPos.y = rawY;
+          }
+          if (!visible && layer) {
+            visible = true;
+            fallbackX = rawX;
+            fallbackY = rawY;
+            layer.classList.add('is-visible');
+          }
+          if (layer) {
+            var target = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
+            layer.classList.toggle('is-hover', Boolean(target));
+          }
+        }, { passive: true });
+
+        document.addEventListener('pointerleave', function () {
+          if (!enabled || !layer) return;
+          visible = false;
+          layer.classList.remove('is-visible');
+          layer.classList.remove('is-hover');
+        });
+
+        function update() {
+          if (!enabled || !visible) return;
+          var rx, ry;
+          if (springPos) {
+            rx = springPos.x;
+            ry = springPos.y;
+          } else {
+            fallbackX += (rawX - fallbackX) * 0.18;
+            fallbackY += (rawY - fallbackY) * 0.18;
+            rx = fallbackX;
+            ry = fallbackY;
+          }
+          ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
+          dot.style.transform = 'translate3d(' + rawX.toFixed(1) + 'px,' + rawY.toFixed(1) + 'px,0)';
+        }
+
+        activate();
+        return { activate: activate, deactivate: deactivate, update: update };
+      }
+
+      /* =====================================================================
+         4. Scroll-Film Choreography & Single-Loop Particle System / 滚动电影与粒子引擎
+         ===================================================================== */
+      function initFilmEngine() {
         var canvas = document.getElementById('rain-canvas');
-        if (!canvas || !canvas.getContext) return { stop: function () {}, start: function () {} };
+        var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
-        var ctx = canvas.getContext('2d');
-        var width = 0;
-        var height = 0;
-        var dpr = 1;
-        var drops = [];
+        var secHero = document.getElementById('sec-hero');
+        var secRibbon = document.getElementById('sec-ribbon');
+        var secLinks = document.getElementById('sec-links');
+
+        var heroMeta = document.getElementById('hero-meta');
+        var heroWrap = document.getElementById('hero-wordmark-wrap');
+        var heroTitle = heroWrap ? heroWrap.querySelector('.hero-title') : null;
+        var strokeChars = heroWrap ? heroWrap.querySelectorAll('.wordmark-char.is-stroke') : [];
+        var scrollCue = document.getElementById('scroll-cue');
+        var scrollRailFill = document.getElementById('scroll-rail-fill');
+
+        var warpBg = document.getElementById('atmosphere-warp');
+        var flowBg = document.getElementById('atmosphere-flow');
+
+        var ribbonSvg = document.getElementById('ribbon-svg');
+        var ribbonPaths = [
+          document.getElementById('ribbon-glow'),
+          document.getElementById('ribbon-mid'),
+          document.getElementById('ribbon-core')
+        ].filter(Boolean);
+        var ribbonMain = document.getElementById('ribbon-mid');
+        var ribbonHead = document.getElementById('ribbon-head');
+        var ribbonCaption = document.getElementById('ribbon-caption');
+        var cardStages = document.querySelectorAll('.card-stage');
+
+        var cursorCtrl = createCursorController();
+
+        /* --- Layout & SVG Path Sampling Cache / 布局与路径点采样缓存 --- */
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var ribbonLen = ribbonMain ? ribbonMain.getTotalLength() : 0;
+        var SAMPLE_COUNT = 260;
+        var ribbonSamples = []; // Viewport coordinates for particle coalescing
+
+        var metrics = {
+          heroTop: 0,
+          heroHeight: vh * 2.6,
+          ribbonTop: vh * 2.1,
+          ribbonHeight: vh * 1.5,
+          linksTop: vh * 3.6,
+          linksHeight: vh
+        };
+
+        /* --- Unified Particle Pool (Ring -> Drizzle -> Warp -> Ribbon) --- */
+        var particles = [];
         var ripples = [];
-        var rafId = 0;
-        var running = false;
-        var lastTime = 0;
-        var windTime = 0;
 
-        function computeDropCount(w, h) {
+        function computeParticleCount(w, h) {
           var isMobile = w < 768;
           var area = w * h;
           if (isMobile) {
-            return Math.max(55, Math.min(78, Math.round(area / 5200)));
+            return Math.max(190, Math.min(340, Math.round(area / 1200)));
           }
-          return Math.max(120, Math.min(160, Math.round(area / 9200)));
+          return Math.max(460, Math.min(880, Math.round(area / 1600)));
         }
 
-        function createDrop(initialRandomY) {
-          var depth = Math.random();
+        function createParticle(i, total) {
+          var u = Math.random();
+          // Gaussian-like ring thickness around tilted rain halo / 略微倾斜的星系雨环分布
+          var ringSpread = (Math.random() + Math.random() + Math.random() - 1.5) * 0.42;
+          var isPinkSpark = Math.random() < 0.022;
           return {
-            x: Math.random() * (width + 160) - 80,
-            y: initialRandomY ? Math.random() * height : -20 - Math.random() * 140,
-            len: 11 + depth * 18,
-            speed: 310 + depth * 360,
-            opacity: 0.08 + depth * 0.22,
-            lineWidth: 0.65 + depth * 0.65,
-            windFactor: 0.7 + depth * 0.5
+            // Ring / halo mode
+            ringAngle: (i / total) * Math.PI * 2 + (Math.random() - 0.5) * 0.25,
+            ringR: 0.72 + ringSpread,
+            ringZ: (Math.random() - 0.5) * 0.34,
+            ringSpeed: 0.16 + Math.random() * 0.14,
+            // Slanted rain mode
+            rx: Math.random() * (vw + 180) - 90,
+            ry: Math.random() * vh,
+            rSpeed: 310 + u * 420,
+            rLen: 10 + u * 20,
+            depth: u,
+            // Radial warp mode
+            wAngle: Math.random() * Math.PI * 2,
+            wDist: 0.06 + Math.random() * 0.94,
+            wSpeed: 0.45 + Math.random() * 0.95,
+            // Ribbon swarm mode
+            ribbonT: (i % SAMPLE_COUNT) / (SAMPLE_COUNT - 1),
+            ribbonOffX: (Math.random() - 0.5) * 26,
+            ribbonOffY: (Math.random() - 0.5) * 26,
+            ribbonPhase: Math.random() * Math.PI * 2,
+            ribbonJoin: Math.random() < 0.72,
+            // Visuals
+            size: 0.9 + u * 1.45,
+            alpha: 0.22 + u * 0.58,
+            pink: isPinkSpark,
+            bright: Math.random() < 0.28
           };
         }
 
-        function spawnRipple(x, y) {
-          if (ripples.length > 14) return;
-          ripples.push({
-            x: x,
-            y: y,
-            radius: 1.5,
-            maxRadius: 16 + Math.random() * 24,
-            alpha: 0.28 + Math.random() * 0.16,
-            speed: 24 + Math.random() * 18
-          });
+        function sampleRibbonPoints() {
+          if (!ribbonMain || !ribbonSvg || !ribbonLen) return;
+          var rect = ribbonSvg.getBoundingClientRect();
+          // Map SVG viewBox (1440 x 720) with preserveAspectRatio="xMidYMid meet" into viewport coords
+          var scale = Math.min(rect.width / 1440, rect.height / 720);
+          var drawW = 1440 * scale;
+          var drawH = 720 * scale;
+          var offX = (vw - drawW) * 0.5;
+          var offY = (vh - drawH) * 0.5;
+
+          ribbonSamples.length = 0;
+          for (var i = 0; i < SAMPLE_COUNT; i++) {
+            var pt = ribbonMain.getPointAtLength((i / (SAMPLE_COUNT - 1)) * ribbonLen);
+            ribbonSamples.push({
+              x: offX + pt.x * scale,
+              y: offY + pt.y * scale
+            });
+          }
         }
 
-        function resize() {
-          dpr = Math.min(window.devicePixelRatio || 1, 2);
-          width = window.innerWidth;
-          height = window.innerHeight;
-          canvas.width = Math.floor(width * dpr);
-          canvas.height = Math.floor(height * dpr);
-          canvas.style.width = width + 'px';
-          canvas.style.height = height + 'px';
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        /* Auto-fit giant wordmark to ~102% viewport width regardless of webfont/fallback / 自适应字标贴边微出血 */
+        function fitWordmarkBleed() {
+          if (!heroTitle) return;
+          document.documentElement.style.setProperty('--wm-fit', '1');
+          var prevSpacing = heroTitle.style.letterSpacing;
+          heroTitle.style.letterSpacing = '-0.055em';
+          var naturalW = heroTitle.scrollWidth;
+          heroTitle.style.letterSpacing = prevSpacing;
+          if (naturalW > 0 && vw > 0) {
+            var desired = vw * 1.022;
+            var fit = Math.max(0.76, Math.min(1.22, desired / naturalW));
+            document.documentElement.style.setProperty('--wm-fit', fit.toFixed(4));
+          }
+        }
 
-          var targetCount = computeDropCount(width, height);
-          if (drops.length > targetCount) {
-            drops.length = targetCount;
+        function measureLayout() {
+          vw = window.innerWidth;
+          vh = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          fitWordmarkBleed();
+
+          if (canvas && ctx) {
+            canvas.width = Math.floor(vw * dpr);
+            canvas.height = Math.floor(vh * dpr);
+            canvas.style.width = vw + 'px';
+            canvas.style.height = vh + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+
+          var sy = window.scrollY || window.pageYOffset || 0;
+          if (secHero) {
+            metrics.heroTop = secHero.getBoundingClientRect().top + sy;
+            metrics.heroHeight = secHero.offsetHeight;
+          }
+          if (secRibbon) {
+            metrics.ribbonTop = secRibbon.getBoundingClientRect().top + sy;
+            metrics.ribbonHeight = secRibbon.offsetHeight;
+          }
+          if (secLinks) {
+            metrics.linksTop = secLinks.getBoundingClientRect().top + sy;
+            metrics.linksHeight = secLinks.offsetHeight;
+          }
+
+          if (ribbonMain) {
+            ribbonLen = ribbonMain.getTotalLength();
+            for (var p = 0; p < ribbonPaths.length; p++) {
+              ribbonPaths[p].style.strokeDasharray = ribbonLen.toFixed(1);
+            }
+            sampleRibbonPoints();
+          }
+
+          var targetCount = computeParticleCount(vw, vh);
+          if (particles.length > targetCount) {
+            particles.length = targetCount;
           } else {
-            while (drops.length < targetCount) {
-              drops.push(createDrop(true));
+            while (particles.length < targetCount) {
+              particles.push(createParticle(particles.length, targetCount));
             }
           }
         }
 
-        function tick(now) {
-          if (!running) return;
-          rafId = window.requestAnimationFrame(tick);
+        /* --- Scroll Scrub State (1:1 target + rAF lerp 0.1) / 惯性平滑滚动进度 --- */
+        var targetScroll = window.scrollY || window.pageYOffset || 0;
+        var smoothScroll = targetScroll;
+        var elapsedTime = 0;
+        var lastNow = 0;
+        var rafId = 0;
+        var running = false;
 
-          var dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
-          lastTime = now;
-          windTime += dt;
+        // Cached stage progress values shared with particle engine
+        var st = {
+          ringToRain: 0,
+          traverse: 0,
+          ribbonDraw: 0,
+          ribbonWeight: 0,
+          links: 0
+        };
 
-          ctx.clearRect(0, 0, width, height);
+        window.addEventListener('scroll', function () {
+          targetScroll = window.scrollY || window.pageYOffset || 0;
+        }, { passive: true });
 
-          var breeze = -58 + Math.sin(windTime * 0.48) * 26 + Math.sin(windTime * 1.15) * 9;
+        /* --- Apply DOM Scrub Transforms from smoothScroll / 将滚动进度映射至各幕 DOM --- */
+        function applyScrollChoreography(sy) {
+          var heroPinSpan = Math.max(vh * 0.8, metrics.heroHeight - vh);
+
+          // 1) Ring-to-rain early morph (first 24% of hero sticky) + Traverse (12% -> 112% of heroPinSpan)
+          var ringMorph = smoothstep(vh * 0.03, vh * 0.38, sy);
+          var travStart = metrics.heroTop + vh * 0.20;
+          var travEnd = metrics.heroTop + heroPinSpan + vh * 0.16;
+          var trav = clamp01((sy - travStart) / Math.max(1, travEnd - travStart));
+
+          st.ringToRain = ringMorph;
+          st.traverse = trav;
+
+          // Hero meta & scroll cue fade out smoothly as Traverse begins
+          var metaAlpha = 1 - smoothstep(0.0, 0.28, trav);
+          if (heroMeta) {
+            heroMeta.style.opacity = metaAlpha.toFixed(3);
+            heroMeta.style.transform = 'translate3d(0,' + (-22 * (1 - metaAlpha)).toFixed(1) + 'px,0)';
+          }
+          if (scrollCue) {
+            var cueAlpha = 1 - smoothstep(0.0, 0.16, trav);
+            scrollCue.style.opacity = cueAlpha.toFixed(3);
+            scrollCue.style.transform = 'translate3d(0,' + (14 * (1 - cueAlpha)).toFixed(1) + 'px,0)';
+          }
+
+          // Hero giant wordmark: scale 1 -> ~5.6, tracking widens, shifts to center, strokes fill white sequentially
+          if (heroWrap && heroTitle) {
+            var scaleVal = 1 + 4.6 * Math.pow(trav, 1.85);
+            var shiftY = -vh * 0.14 * smoothstep(0.0, 0.65, trav);
+            var wordAlpha = 1 - smoothstep(0.84, 1.0, trav);
+            var tracking = lerp(-0.055, 0.12, smoothstep(0.06, 0.92, trav));
+
+            heroWrap.style.transform = 'translate3d(0,' + shiftY.toFixed(1) + 'px,0) scale(' + scaleVal.toFixed(3) + ')';
+            heroWrap.style.opacity = wordAlpha.toFixed(3);
+            heroTitle.style.letterSpacing = tracking.toFixed(4) + 'em';
+
+            for (var c = 0; c < strokeChars.length; c++) {
+              var order = Number(strokeChars[c].getAttribute('data-fill-order') || c);
+              var cStart = 0.22 + order * 0.20;
+              var cEnd = cStart + 0.34;
+              var fillA = smoothstep(cStart, cEnd, trav);
+              strokeChars[c].style.setProperty('--fill-a', fillA.toFixed(3));
+            }
+          }
+
+          // 2) Ribbon draw-on scrub / 水流缎带幕描线进度
+          var ribDrawStart = metrics.ribbonTop - vh * 0.22;
+          var ribDrawEnd = metrics.ribbonTop + Math.max(vh * 0.45, metrics.ribbonHeight - vh * 0.72);
+          var ribDraw = clamp01((sy - ribDrawStart) / Math.max(1, ribDrawEnd - ribDrawStart));
+
+          // Ribbon presence weight for particle coalescing & atmospheric glow
+          var ribIn = smoothstep(metrics.ribbonTop - vh * 0.42, metrics.ribbonTop + vh * 0.05, sy);
+          var ribOut = 1 - smoothstep(metrics.ribbonTop + metrics.ribbonHeight - vh * 0.92, metrics.ribbonTop + metrics.ribbonHeight - vh * 0.20, sy);
+          var ribWeight = ribIn * ribOut;
+
+          st.ribbonDraw = ribDraw;
+          st.ribbonWeight = ribWeight;
+
+          if (ribbonLen > 0) {
+            var dashOffset = ribbonLen * (1 - ribDraw);
+            for (var p = 0; p < ribbonPaths.length; p++) {
+              ribbonPaths[p].style.strokeDashoffset = dashOffset.toFixed(1);
+            }
+            if (ribbonHead && ribbonMain) {
+              var headLen = Math.max(1, ribDraw * ribbonLen);
+              var pt = ribbonMain.getPointAtLength(headLen);
+              var headAlpha = smoothstep(0.01, 0.08, ribDraw) * (1 - smoothstep(0.95, 1.0, ribDraw) * 0.35);
+              ribbonHead.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ',' + pt.y.toFixed(1) + ')');
+              ribbonHead.style.opacity = headAlpha.toFixed(3);
+            }
+          }
+
+          if (ribbonCaption) {
+            var capAlpha = smoothstep(0.12, 0.38, ribDraw) * ribOut;
+            ribbonCaption.style.opacity = capAlpha.toFixed(3);
+            ribbonCaption.style.transform = 'translate3d(0,' + ((1 - capAlpha) * 18).toFixed(1) + 'px,0)';
+          }
+
+          // 3) Links cards 3D un-fanning scrub / 链接卡 3D 翻面转正
+          var linksStart = metrics.linksTop - vh * 0.86;
+          var linksEnd = metrics.linksTop - vh * 0.04;
+          var linksP = clamp01((sy - linksStart) / Math.max(1, linksEnd - linksStart));
+          st.links = linksP;
+
+          for (var k = 0; k < cardStages.length; k++) {
+            var stage = cardStages[k];
+            var side = Number(stage.getAttribute('data-card-side') || (k === 0 ? -1 : 1));
+            var delay = k * 0.14;
+            var localP = easeOutCubic(clamp01((linksP - delay) / (1 - delay)));
+            var inv = 1 - localP;
+            var rotZ = side * 6.5 * inv;
+            var rotX = 18 * inv;
+            var rotY = -side * 10 * inv;
+            var ty = (42 + k * 14) * inv;
+            var sc = 0.94 + 0.06 * localP;
+
+            stage.style.transform =
+              'translate3d(0,' + ty.toFixed(1) + 'px,0) ' +
+              'rotateX(' + rotX.toFixed(2) + 'deg) ' +
+              'rotateY(' + rotY.toFixed(2) + 'deg) ' +
+              'rotateZ(' + rotZ.toFixed(2) + 'deg) ' +
+              'scale(' + sc.toFixed(3) + ')';
+            stage.style.opacity = (0.35 + 0.65 * localP).toFixed(3);
+          }
+
+          // 4) Dynamic Background Atmosphere (midnight -> electric cobalt warp -> deep flow)
+          if (warpBg) {
+            var warpGlow = Math.sin(clamp01(trav) * Math.PI * 0.92);
+            warpBg.style.opacity = (warpGlow * 0.94).toFixed(3);
+            warpBg.style.transform = 'scale(' + (0.94 + warpGlow * 0.14).toFixed(3) + ')';
+          }
+          if (flowBg) {
+            var flowGlow = Math.max(ribWeight * 0.85, linksP * 0.45);
+            flowBg.style.opacity = flowGlow.toFixed(3);
+          }
+
+          // 5) Right-edge minimal scroll progress hairline
+          if (scrollRailFill) {
+            var maxS = Math.max(1, document.documentElement.scrollHeight - vh);
+            var globalP = clamp01(sy / maxS);
+            scrollRailFill.style.transform = 'scaleY(' + globalP.toFixed(4) + ')';
+          }
+        }
+
+        /* --- Unified Canvas Particle Morph Renderer / 单一粒子系统跨幕变形 --- */
+        function renderParticles(dt) {
+          if (!ctx) return;
+
+          ctx.clearRect(0, 0, vw, vh);
+
+          var cx = vw * 0.5;
+          var cy = vh * 0.48;
+          var ringCy = vh * (vw < 768 ? 0.34 : 0.35);
+          var ringRx = Math.min(vw * 0.38, vh * 0.44);
+          var ringRy = ringRx * 0.34;
+
+          // Subtle ambient time morph on Hero (ring breathes and sheds fine drizzle)
+          var ringWeight = 1 - st.ringToRain;
+          var warpIntensity = Math.sin(clamp01(st.traverse) * Math.PI * 0.95);
+          var ribWeight = st.ribbonWeight;
+          var ribDraw = st.ribbonDraw;
+
+          // Ambient wind for slanted drizzle
+          var breeze = -68 + Math.sin(elapsedTime * 0.55) * 24;
 
           ctx.lineCap = 'round';
-          for (var i = 0; i < drops.length; i++) {
-            var d = drops[i];
-            var vx = breeze * d.windFactor;
-            var vy = d.speed;
 
-            d.x += vx * dt;
-            d.y += vy * dt;
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
 
-            var norm = d.len / Math.hypot(vx, vy);
-            var dx = vx * norm;
-            var dy = vy * norm;
+            // --- Advance persistent kinematics ---
+            p.ringAngle += p.ringSpeed * dt;
 
-            ctx.strokeStyle = 'rgba(154, 206, 255, ' + d.opacity.toFixed(3) + ')';
-            ctx.lineWidth = d.lineWidth;
-            ctx.beginPath();
-            ctx.moveTo(d.x, d.y);
-            ctx.lineTo(d.x - dx, d.y - dy);
-            ctx.stroke();
-
-            if (d.y - d.len > height || d.x < -100 || d.x > width + 100) {
-              if (d.y > height && Math.random() < 0.045) {
-                spawnRipple(
-                  Math.max(20, Math.min(width - 20, d.x)),
-                  height - 14 - Math.random() * Math.min(120, height * 0.16)
-                );
+            // Rain advancement
+            var rainVx = breeze * (0.65 + p.depth * 0.55);
+            var rainVy = p.rSpeed * (1 + warpIntensity * 0.95);
+            p.rx += rainVx * dt;
+            p.ry += rainVy * dt;
+            if (p.ry - p.rLen > vh + 24 || p.rx < -120 || p.rx > vw + 120) {
+              if (p.ry > vh && ribWeight < 0.2 && warpIntensity < 0.25 && Math.random() < 0.035 && ripples.length < 10) {
+                ripples.push({
+                  x: Math.max(24, Math.min(vw - 24, p.rx)),
+                  y: vh - 16 - Math.random() * Math.min(110, vh * 0.14),
+                  r: 1.5,
+                  maxR: 16 + Math.random() * 20,
+                  a: 0.24 + Math.random() * 0.14
+                });
               }
-              drops[i] = createDrop(false);
+              p.rx = Math.random() * (vw + 180) - 90;
+              p.ry = -18 - Math.random() * 90;
+            }
+
+            // Warp radial advancement
+            if (warpIntensity > 0.01) {
+              p.wDist += p.wSpeed * (0.5 + warpIntensity * 2.0) * dt;
+              if (p.wDist > 1.18) {
+                p.wDist = 0.04 + Math.random() * 0.14;
+                p.wAngle = Math.random() * Math.PI * 2;
+              }
+            }
+
+            // --- Compute Mode 1: Tilted 3D Rain Ring ---
+            var cosA = Math.cos(p.ringAngle);
+            var sinA = Math.sin(p.ringAngle);
+            var ringDepth = sinA * 0.5 + 0.5; // 0 = far back arc, 1 = front luminous arc
+            var ringX = cx + cosA * ringRx * p.ringR;
+            var ringY = ringCy + sinA * ringRy * p.ringR + p.ringZ * ringRx * 0.36;
+            // Subtle tilt rotation (-11 deg)
+            var tx = ringX - cx;
+            var ty = ringY - ringCy;
+            ringX = cx + tx * 0.9816 - ty * (-0.1908);
+            ringY = ringCy + tx * (-0.1908) + ty * 0.9816;
+
+            // Keep ~24% of particles falling as delicate rain even at scroll=0 for instant rain identity
+            var isHeroRain = (i % 4 === 0);
+            var pRingW = isHeroRain ? 0 : ringWeight;
+
+            // --- Base position: Ring -> Slanted Rain ---
+            var x = lerp(p.rx, ringX, pRingW);
+            var y = lerp(p.ry, ringY, pRingW);
+
+            // Base vector (crisp droplet dots in ring mode -> slanted streaks in rain mode)
+            var speedMag = Math.hypot(rainVx, rainVy) || 1;
+            var streakScale = 1 - pRingW;
+            var dx = (rainVx / speedMag) * p.rLen * streakScale;
+            var dy = (rainVy / speedMag) * p.rLen * streakScale;
+
+            // --- Mode 2: Radial Warp Streaks (Traverse) ---
+            if (warpIntensity > 0.01) {
+              var maxRad = Math.hypot(cx, cy) * 1.14;
+              var rad = Math.pow(p.wDist, 1.32) * maxRad;
+              var wx = cx + Math.cos(p.wAngle) * rad;
+              var wy = cy + Math.sin(p.wAngle) * rad;
+              var wLen = (26 + p.wDist * 165) * warpIntensity;
+              var wdx = Math.cos(p.wAngle) * wLen;
+              var wdy = Math.sin(p.wAngle) * wLen;
+
+              x = lerp(x, wx, warpIntensity);
+              y = lerp(y, wy, warpIntensity);
+              dx = lerp(dx, wdx, warpIntensity);
+              dy = lerp(dy, wdy, warpIntensity);
+            }
+
+            // --- Mode 3: Ribbon Path Coalescing (Ribbon Act) ---
+            var onRibbonGlow = 0;
+            if (ribWeight > 0.01 && p.ribbonJoin && ribbonSamples.length > 1) {
+              var sampleIdx = Math.min(
+                SAMPLE_COUNT - 1,
+                Math.floor(p.ribbonT * (SAMPLE_COUNT - 1))
+              );
+              var sPt = ribbonSamples[sampleIdx];
+              // Particles behind the pink leading spark condense into pearl droplets along the drawn path
+              var isDrawn = p.ribbonT <= ribDraw + 0.03;
+              var pull = ribWeight * (isDrawn ? 0.96 : 0.22);
+              var wobbleX = Math.sin(elapsedTime * 1.8 + p.ribbonPhase) * (isDrawn ? 4.5 : 22);
+              var wobbleY = Math.cos(elapsedTime * 1.5 + p.ribbonPhase) * (isDrawn ? 4.5 : 22);
+              var spread = isDrawn ? 0.36 : 2.6;
+              var targetRx = sPt.x + p.ribbonOffX * spread + wobbleX;
+              var targetRy = sPt.y + p.ribbonOffY * spread + wobbleY;
+
+              x = lerp(x, targetRx, pull);
+              y = lerp(y, targetRy, pull);
+              dx *= (1 - pull);
+              dy *= (1 - pull);
+              onRibbonGlow = isDrawn ? pull : 0;
+            }
+
+            // --- Color & Draw ---
+            var ringBoost = pRingW * (0.45 + 0.72 * ringDepth);
+            var alpha = p.alpha * (0.48 + 0.56 * Math.max(ringBoost, warpIntensity, onRibbonGlow));
+            if (p.pink) {
+              ctx.strokeStyle = 'rgba(255, 126, 182, ' + Math.min(0.95, alpha * 1.2).toFixed(3) + ')';
+              ctx.fillStyle = ctx.strokeStyle;
+            } else if (p.bright || warpIntensity > 0.32 || onRibbonGlow > 0.45 || (pRingW > 0.5 && ringDepth > 0.72)) {
+              ctx.strokeStyle = 'rgba(232, 244, 255, ' + Math.min(0.96, alpha).toFixed(3) + ')';
+              ctx.fillStyle = ctx.strokeStyle;
+            } else {
+              ctx.strokeStyle = 'rgba(68, 146, 255, ' + Math.min(0.88, alpha).toFixed(3) + ')';
+              ctx.fillStyle = ctx.strokeStyle;
+            }
+
+            var streakLenSq = dx * dx + dy * dy;
+            if (streakLenSq > 4.5) {
+              ctx.lineWidth = p.size * (0.65 + warpIntensity * 0.65);
+              ctx.beginPath();
+              ctx.moveTo(x, y);
+              ctx.lineTo(x - dx, y - dy);
+              ctx.stroke();
+            } else {
+              var mobScale = vw < 768 ? 0.72 : 1;
+              var dotR = p.size * mobScale * (0.72 + pRingW * (0.25 + ringDepth * 0.52) + onRibbonGlow * 0.48);
+              // Subtle luminous halo for brightest front-ring & ribbon pearls
+              if ((pRingW > 0.5 && ringDepth > 0.76 && p.bright) || (onRibbonGlow > 0.65 && p.bright)) {
+                ctx.fillStyle = p.pink ? 'rgba(255, 126, 182, 0.22)' : 'rgba(47, 123, 255, 0.22)';
+                ctx.beginPath();
+                ctx.arc(x, y, dotR * 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = p.pink ? 'rgba(255, 126, 182, 0.95)' : 'rgba(244, 248, 255, 0.94)';
+              }
+              ctx.beginPath();
+              ctx.arc(x, y, dotR, 0, Math.PI * 2);
+              ctx.fill();
             }
           }
 
-          if (Math.random() < dt * 1.15) {
-            spawnRipple(
-              Math.random() * width,
-              height * (0.58 + Math.random() * 0.38)
-            );
-          }
-
+          // Subtle rain ripples in tranquil zones / 静谧区间水面涟漪
           for (var r = ripples.length - 1; r >= 0; r--) {
             var rp = ripples[r];
-            rp.radius += rp.speed * dt;
-            var progress = rp.radius / rp.maxRadius;
-            if (progress >= 1) {
+            rp.r += 26 * dt;
+            var prog = rp.r / rp.maxR;
+            if (prog >= 1) {
               ripples.splice(r, 1);
               continue;
             }
-            var curAlpha = rp.alpha * (1 - progress) * (1 - progress);
-            ctx.strokeStyle = 'rgba(148, 208, 255, ' + curAlpha.toFixed(3) + ')';
+            var ra = rp.a * (1 - prog) * (1 - prog);
+            ctx.strokeStyle = 'rgba(130, 192, 255, ' + ra.toFixed(3) + ')';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.ellipse(rp.x, rp.y, rp.radius, rp.radius * 0.38, 0, 0, Math.PI * 2);
+            ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.36, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
+        }
+
+        /* --- Single Master rAF Loop / 唯一主 rAF 渲染循环 --- */
+        function frame(now) {
+          if (!running) return;
+          rafId = window.requestAnimationFrame(frame);
+
+          var dt = lastNow ? Math.min((now - lastNow) / 1000, 0.05) : 0.016;
+          lastNow = now;
+          elapsedTime += dt;
+
+          // Smooth scroll scrub (lerp = 0.1) / 滚动惯性平滑
+          var diff = targetScroll - smoothScroll;
+          if (Math.abs(diff) < 0.2) {
+            smoothScroll = targetScroll;
+          } else {
+            smoothScroll += diff * 0.1;
+          }
+
+          applyScrollChoreography(smoothScroll);
+          renderParticles(dt);
+          cursorCtrl.update();
         }
 
         function start() {
           if (running || isReducedMotion() || document.hidden) return;
-          resize();
+          measureLayout();
+          targetScroll = window.scrollY || window.pageYOffset || 0;
+          smoothScroll = targetScroll;
+          applyScrollChoreography(smoothScroll);
           running = true;
-          lastTime = 0;
-          rafId = window.requestAnimationFrame(tick);
+          lastNow = 0;
+          rafId = window.requestAnimationFrame(frame);
         }
 
         function stop() {
@@ -640,14 +1907,77 @@
             window.cancelAnimationFrame(rafId);
             rafId = 0;
           }
-          ctx.clearRect(0, 0, width, height);
+          if (ctx) ctx.clearRect(0, 0, vw, vh);
         }
 
+        function resetToStaticFinalState() {
+          stop();
+          cursorCtrl.deactivate();
+          if (heroWrap) {
+            heroWrap.style.transform = '';
+            heroWrap.style.opacity = '';
+          }
+          if (heroTitle) heroTitle.style.letterSpacing = '';
+          if (heroMeta) {
+            heroMeta.style.transform = '';
+            heroMeta.style.opacity = '';
+          }
+          for (var c = 0; c < strokeChars.length; c++) {
+            strokeChars[c].style.removeProperty('--fill-a');
+          }
+          for (var p = 0; p < ribbonPaths.length; p++) {
+            ribbonPaths[p].style.strokeDasharray = '';
+            ribbonPaths[p].style.strokeDashoffset = '';
+          }
+          if (ribbonHead) {
+            ribbonHead.setAttribute('transform', 'translate(725, 148)');
+            ribbonHead.style.opacity = '1';
+          }
+          if (ribbonCaption) {
+            ribbonCaption.style.opacity = '';
+            ribbonCaption.style.transform = '';
+          }
+          for (var k = 0; k < cardStages.length; k++) {
+            cardStages[k].style.transform = '';
+            cardStages[k].style.opacity = '';
+          }
+          if (warpBg) warpBg.style.opacity = '0';
+          if (flowBg) flowBg.style.opacity = '0.5';
+        }
+
+        /* --- Hero Stagger Entrance via Anime.js v4 (when at top of page) --- */
+        function playHeroSettle() {
+          if (isReducedMotion()) return;
+          if ((window.scrollY || 0) > 40) return;
+          if (
+            typeof window.anime === 'object' &&
+            window.anime !== null &&
+            typeof window.anime.animate === 'function' &&
+            typeof window.anime.stagger === 'function'
+          ) {
+            try {
+              window.anime.animate('.hero-title .wordmark-char', {
+                translateY: [28, 0],
+                opacity: [0.2, 1],
+                duration: 780,
+                delay: window.anime.stagger(48),
+                ease: 'outExpo'
+              });
+            } catch (err) {
+              // Silent fallback: characters remain visible
+            }
+          }
+        }
+
+        /* --- Lifecycle Events / 窗口与可见性事件 --- */
         var resizeTimer = 0;
         window.addEventListener('resize', function () {
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(function () {
-            if (running) resize();
+            if (!isReducedMotion()) {
+              measureLayout();
+              applyScrollChoreography(smoothScroll);
+            }
           }, 120);
         });
 
@@ -663,199 +1993,47 @@
           }
         });
 
-        start();
-        return { start: start, stop: stop };
-      }
-
-      /* =========================================================
-       * 2. Button 3D Hover Tilt & Specular Cursor Tracking
-       *    (Desktop fine pointer only; zero sticky touch state)
-       * ========================================================= */
-      function initButtonTilt() {
-        if (!finePointerQuery.matches || isReducedMotion()) return;
-
-        var buttons = document.querySelectorAll('.link-btn');
-        var MAX_TILT = 8;
-
-        for (var i = 0; i < buttons.length; i++) {
-          (function (btn) {
-            btn.addEventListener('pointerenter', function (e) {
-              if (e.pointerType !== 'mouse' || isReducedMotion()) return;
-              btn.classList.add('is-tilting');
-            });
-
-            btn.addEventListener('pointermove', function (e) {
-              if (e.pointerType !== 'mouse' || isReducedMotion()) return;
-              var rect = btn.getBoundingClientRect();
-              var px = (e.clientX - rect.left) / rect.width;
-              var py = (e.clientY - rect.top) / rect.height;
-              var rotY = (px - 0.5) * (MAX_TILT * 2);
-              var rotX = (0.5 - py) * (MAX_TILT * 2);
-
-              btn.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-              btn.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-              btn.style.transform =
-                'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) translateY(-2px)';
-            });
-
-            btn.addEventListener('pointerleave', function () {
-              btn.classList.remove('is-tilting');
-              btn.style.transform = '';
-            });
-          })(buttons[i]);
-        }
-      }
-
-      /* =========================================================
-       * 3. CDN-Enhanced Animations (Anime.js v4 + ola)
-       *    Runs on DOMContentLoaded after deferred scripts load.
-       * ========================================================= */
-      function initEnhancedMotion() {
-        var rainController = initRain();
-        initButtonTilt();
-
-        /* --- 3a. Cursor Glow Follower via ola --- */
-        var glowEl = document.getElementById('cursor-glow');
-        var glowRafId = 0;
-        var glowActive = false;
-
-        function stopCursorGlow() {
-          glowActive = false;
-          if (glowRafId) {
-            window.cancelAnimationFrame(glowRafId);
-            glowRafId = 0;
-          }
-          if (glowEl) {
-            glowEl.classList.remove('is-active');
-          }
-        }
-
-        if (
-          glowEl &&
-          typeof window.Ola === 'function' &&
-          finePointerQuery.matches &&
-          !isReducedMotion()
-        ) {
-          var glowPos = window.Ola(
-            { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 },
-            420
-          );
-
-          function renderGlow() {
-            if (!glowActive || isReducedMotion() || document.hidden) {
-              stopCursorGlow();
-              return;
-            }
-            glowEl.style.transform =
-              'translate3d(' + glowPos.x.toFixed(1) + 'px, ' + glowPos.y.toFixed(1) + 'px, 0)';
-            glowRafId = window.requestAnimationFrame(renderGlow);
-          }
-
-          window.addEventListener('pointermove', function (e) {
-            if (e.pointerType !== 'mouse' || isReducedMotion()) return;
-            glowPos.x = e.clientX;
-            glowPos.y = e.clientY;
-            if (!glowActive) {
-              glowActive = true;
-              glowEl.classList.add('is-active');
-              glowRafId = window.requestAnimationFrame(renderGlow);
-            }
-          }, { passive: true });
-
-          document.addEventListener('pointerleave', function () {
-            if (glowEl) glowEl.classList.remove('is-active');
-          });
-        }
-
-        /* --- 3b. Entrance Choreography via Anime.js v4 --- */
-        var hasAnimeV4 =
-          typeof window.anime === 'object' &&
-          window.anime !== null &&
-          typeof window.anime.animate === 'function' &&
-          typeof window.anime.createTimeline === 'function' &&
-          typeof window.anime.stagger === 'function';
-
-        if (hasAnimeV4 && !isReducedMotion()) {
-          var anime = window.anime;
-          var root = document.documentElement;
-
-          root.classList.add('anim-pending');
-
-          var failsafeTimer = window.setTimeout(function () {
-            root.classList.remove('anim-pending');
-          }, 2400);
-
-          try {
-            var tl = anime.createTimeline({
-              defaults: {
-                ease: 'outExpo'
-              },
-              onComplete: function () {
-                window.clearTimeout(failsafeTimer);
-                root.classList.remove('anim-pending');
-              }
-            });
-
-            // 1) Water droplet SVG stroke drawing
-            if (anime.svg && typeof anime.svg.createDrawable === 'function') {
-              var dropletPaths = anime.svg.createDrawable('.droplet-stroke');
-              tl.add(dropletPaths, {
-                draw: ['0 0', '0 1'],
-                duration: 920,
-                delay: anime.stagger(180),
-                ease: 'inOutSine'
-              }, 0);
-            }
-
-            tl.add('.droplet-fill', {
-              opacity: [0, 0.24],
-              duration: 560,
-              ease: 'outQuad'
-            }, 420);
-
-            // 2) "Drizzle" title letter-by-letter stagger
-            tl.add('.title-char', {
-              translateY: [26, 0],
-              opacity: [0, 1],
-              filter: ['blur(10px)', 'blur(0px)'],
-              duration: 800,
-              delay: anime.stagger(58),
-              ease: 'outExpo'
-            }, 160);
-
-            // 3) Glassmorphism buttons stagger entrance
-            tl.add('.btn-reveal', {
-              translateY: [24, 0],
-              scale: [0.96, 1],
-              opacity: [0, 1],
-              duration: 740,
-              delay: anime.stagger(110),
-              ease: 'outExpo'
-            }, 540);
-          } catch (err) {
-            window.clearTimeout(failsafeTimer);
-            root.classList.remove('anim-pending');
-          }
-        }
-
-        // Live reaction if user toggles prefers-reduced-motion in OS
-        if (typeof reducedMotionQuery.addEventListener === 'function') {
-          reducedMotionQuery.addEventListener('change', function (e) {
+        if (typeof reducedQuery.addEventListener === 'function') {
+          reducedQuery.addEventListener('change', function (e) {
             if (e.matches) {
-              rainController.stop();
-              stopCursorGlow();
-              document.documentElement.classList.remove('anim-pending');
+              resetToStaticFinalState();
             } else {
-              rainController.start();
+              cursorCtrl.activate();
+              start();
             }
           });
         }
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            if (!isReducedMotion()) {
+              measureLayout();
+              applyScrollChoreography(smoothScroll);
+            }
+          });
+        }
+
+        if (isReducedMotion()) {
+          resetToStaticFinalState();
+          initLoader();
+        } else {
+          start();
+          initLoader(playHeroSettle);
+        }
+      }
+
+      /* =====================================================================
+         5. Boot / 启动入口
+         ===================================================================== */
+      function boot() {
+        initBackToTop();
+        initFilmEngine();
       }
 
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initEnhancedMotion);
+        document.addEventListener('DOMContentLoaded', boot);
       } else {
-        initEnhancedMotion();
+        boot();
       }
     })();
   </script>
