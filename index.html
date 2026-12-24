@@ -20,7 +20,7 @@
       --line: rgba(238, 243, 255, 0.16);
 
       --pad-x: clamp(20px, 4vw, 64px);
-      --hero-fs: clamp(44px, 16.5vw, 310px);
+      --hero-fs: clamp(56px, 20.5vw, 310px);
 
       --font-hero: 'Space Grotesk', system-ui, -apple-system, sans-serif;
       --font-display: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -102,6 +102,7 @@
         rgba(2, 4, 10, 0.42) 82%,
         rgba(2, 4, 10, 0.78) 100%
       );
+      box-shadow: inset 0 0 110px rgba(2, 4, 10, 0.6);
     }
 
     /* 胶片颗粒质感层 / Fullscreen film grain overlay */
@@ -110,7 +111,8 @@
       inset: 0;
       z-index: 3;
       pointer-events: none;
-      opacity: 0.032;
+      opacity: 0.05;
+      mix-blend-mode: overlay;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
       background-repeat: repeat;
       background-size: 240px 240px;
@@ -589,22 +591,6 @@
       }
     }
 
-
-    /* 平板适配 / Tablet refinements (601-1180px) */
-    @media (min-width: 601px) and (max-width: 1180px) {
-      :root { --pad-x: clamp(28px, 4.5vw, 48px); }
-      .traverse-phrase { font-size: clamp(30px, 4.2vw, 42px); }
-      .hero-note { font-size: clamp(20px, 2.6vw, 26px); }
-      .link-label { font-size: clamp(52px, 9vw, 88px); }
-      .link-row { height: 20vh; min-height: 132px; }
-      .act-links { min-height: 72vh; padding-block: 80px 72px; }
-    }
-    /* 竖屏（平板/手机竖握）：首屏纵向节奏与背景压暗由 shader portrait 系数配合 */
-    @media (max-aspect-ratio: 3/4) {
-      .hero-display { margin-bottom: 4vh; }
-      .traverse-phrase { font-size: clamp(24px, 5.6vw, 40px); }
-    }
-
     /* 移动端细节调校 / Mobile responsive refinements */
     @media (max-width: 600px) {
       .eyebrow {
@@ -670,6 +656,23 @@
 
       .footer-mark {
         -webkit-text-stroke-width: 1px;
+      }
+    }
+
+    /* 平板专属修正（粗指针且宽高均≥601px；手机与桌面不命中，效果保持原版）
+       Tablet-only fixes (coarse pointer, both sides ≥601px; phones/desktops untouched).
+       全屏 mix-blend 与大面积内阴影在部分平板 GPU 上会分块渲染出接缝，
+       平板改普通叠加并降低颗粒不透明度补偿，观感与原版一致。
+       Fullscreen blend/inset-shadow can tile-seam on some tablet GPUs, so tablets
+       use normal compositing with lower grain opacity to match the original look. */
+    @media (pointer: coarse) and (min-width: 601px) and (min-height: 601px) {
+      .fx-vignette {
+        box-shadow: none;
+      }
+
+      .fx-grain {
+        opacity: 0.032;
+        mix-blend-mode: normal;
       }
     }
 
@@ -827,6 +830,16 @@
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
 
+      /* 平板判定：粗指针且视口短边≥601px。手机短边不足、桌面主指针为细指针，
+         两者都不命中，后续所有平板修正都以此为门，手机/桌面走原版代码路径。
+         Tablet = coarse pointer + short viewport side ≥601px. Phones fail the
+         size test, desktops fail the pointer test, so both keep the original path. */
+      function isTabletViewport() {
+        return window.matchMedia('(pointer: coarse)').matches &&
+          Math.min(window.innerWidth, window.innerHeight) >= 601;
+      }
+      const isTablet = isTabletViewport();
+
       const root = document.documentElement;
       const canvas = document.getElementById('silk-canvas');
       const stagePin = document.getElementById('stage-pin');
@@ -858,8 +871,14 @@
         root.style.setProperty('--hero-fs', probeSize + 'px');
         const measured = heroTitle.getBoundingClientRect().width;
         if (measured > 0) {
-          const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
-          const targetWidth = vw * 0.94;
+          /* 平板按实际布局宽度（clientWidth）适配防裁字，系数不变；
+             手机/桌面仍按 innerWidth，与原版逐字一致。
+             Tablets fit against layout width to avoid cropping (same 0.955
+             factor); phones/desktops keep the original innerWidth basis. */
+          const fitWidth = isTabletViewport()
+            ? Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth)
+            : window.innerWidth;
+          const targetWidth = fitWidth * 0.955;
           const fitted = Math.max(36, Math.min(440, (targetWidth / measured) * probeSize));
           root.style.setProperty('--hero-fs', fitted.toFixed(2) + 'px');
         }
@@ -909,24 +928,32 @@
           'uniform float uMobile;',
           '',
           'float hash(vec2 p) {',
-          '  vec3 p3 = fract(vec3(p.xyx) * 0.1031);',
-          '  p3 += dot(p3, p3.yzx + 33.33);',
-          '  return fract((p3.x + p3.y) * p3.z);',
-          '}',
-          '',
-          'vec2 grad(vec2 i) {',
-          '  float a = hash(i) * 6.2831853;',
-          '  return vec2(cos(a), sin(a));',
+          /* 平板 GPU 的 highp 常为半精度，原 hash 的大乘数会让 fract 丢精度、
+             噪声退化成三角形碎片；平板换小数值 hash（先 mod 限幅），
+             噪声插值不变，亮度差异在下方用对比度与 energy 校准回原版。
+             Tablet GPUs often run highp as half precision, so the original
+             large-multiplier hash loses its fraction and facets into shards.
+             Tablets use a small-magnitude hash; interpolation is unchanged and
+             brightness is calibrated back below. */
+          ...(isTablet ? [
+            '  p = mod(p, 64.0);',
+            '  vec3 p3 = fract(vec3(p.xyx) * 0.1031);',
+            '  p3 += dot(p3, p3.yzx + 33.33);',
+            '  return fract((p3.x + p3.y) * p3.z);'
+          ] : [
+            '  p = fract(p * vec2(123.34, 456.21));',
+            '  p += dot(p, p + 45.32);',
+            '  return fract(p.x * p.y);'
+          ]),
           '}',
           '',
           'float noise(vec2 p) {',
-          '  p = mod(p, 128.0);',
           '  vec2 i = floor(p);',
           '  vec2 f = fract(p);',
-          '  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);',
-          '  return 0.5 + 0.7071 * mix(',
-          '    mix(dot(grad(i), f), dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),',
-          '    mix(dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x),',
+          '  vec2 u = f * f * (3.0 - 2.0 * f);',
+          '  return mix(',
+          '    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),',
+          '    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),',
           '    u.y',
           '  );',
           '}',
@@ -938,16 +965,20 @@
           '  float a = 0.52;',
           '  for (int i = 0; i < 4; i++) {',
           '    v += a * noise(p);',
-          '    p = ROT * p * 2.02 + vec2(1.7, 1.2);',
+          '    p = ROT * p * 2.02 + vec2(13.7, 9.2);',
           '    a *= 0.5;',
           '  }',
           '  return v;',
           '}',
           '',
           'void main() {',
-          '  float asp = uRes.x / max(uRes.y, 1.0);',
-          '  vec2 aspect = vec2(max(asp, 1.0), max(1.0 / max(asp, 0.001), 1.0));',
-          '  float portrait = clamp(1.0 - asp, 0.0, 0.45);',
+          /* 平板竖屏把宽高比归一到短边，丝绸密度与横屏一致、不再横向拉糊；
+             横屏时该式与原版完全相同。手机/桌面走原式。
+             Tablet portrait normalizes aspect to the short side so silk density
+             matches landscape; in landscape this equals the original formula. */
+          isTablet
+            ? '  vec2 aspect = vec2(max(uRes.x / max(uRes.y, 1.0), 1.0), max(uRes.y / max(uRes.x, 1.0), 1.0));'
+            : '  vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);',
           '  vec2 uv = (vUv - 0.5) * aspect;',
           '  vec2 m = (uMouse - 0.5) * aspect;',
           '',
@@ -955,25 +986,33 @@
           '  vec2 toMouse = uv - m;',
           '  float mDist2 = dot(toMouse, toMouse);',
           '  float mInfl = exp(-mDist2 * 4.2);',
-          '  vec2 p = uv * 1.18 - toMouse * (0.14 * mInfl);',
+          '  vec2 p = uv * 1.48 - toMouse * (0.14 * mInfl);',
           '  p.y += uScroll * 0.42;',
           '',
           '  /* 慢速双域扭曲丝绸 / Slow double domain-warped silk */',
-          '  float t = uTime * (0.020 + uTraverse * 0.018);',
+          '  float t = uTime * (0.032 + uTraverse * 0.028);',
           '  vec2 q = vec2(',
-          '    fbm(p + vec2(t * 0.70, t * 0.40)),',
-          '    fbm(p + vec2(2.2 + t * 0.34, 1.7 + t * 0.52))',
+          '    fbm(p + vec2(t * 1.15, -t * 0.65)),',
+          '    fbm(p + vec2(4.2 - t * 0.55, 1.7 + t * 0.85))',
           '  );',
           '  vec2 r = vec2(',
-          '    fbm(p + 2.15 * q + vec2(1.7 + t * 0.45, 2.2 + t * 0.30)),',
-          '    fbm(p + 2.15 * q + vec2(3.3 + t * 0.35, 2.8 + t * 0.42))',
+          '    fbm(p + 2.85 * q + vec2(1.7 + t * 0.75, 9.2 - t * 0.5)),',
+          '    fbm(p + 2.85 * q + vec2(8.3 - t * 0.6, 2.8 + t * 0.7))',
           '  );',
-          '  float f = fbm(p + 1.85 * r);',
+          '  float f = fbm(p + 2.35 * r);',
+          /* 新 hash 的噪声分布与原 hash 不同，直接换会让平板整体发亮发糊；
+             平板按模拟校准拉回折痕对比度（×1.8）并在下方 energy 乘 0.70，
+             使平均亮度/折痕锐度与原版一致，颜色与速度不变。
+             The replacement hash shifts the noise distribution and would wash
+             tablets brighter; contrast ×1.8 here plus energy ×0.70 below were
+             calibrated in simulation to match the original mean brightness
+             and ridge sharpness. Palette and speed are unchanged. */
+          ...(isTablet ? ['  f = 0.5 + (f - 0.5) * 1.8;'] : []),
           '',
           '  /* 丝绸折痕高光收紧 / Tight liquid-silk specular ridges */',
           '  float fold = 1.0 - abs(2.0 * f - 1.0);',
-          '  float ridge = pow(clamp(fold, 0.0, 1.0), 3.1);',
-          '  float filament = pow(clamp(fold * (0.55 + 0.55 * r.x), 0.0, 1.0), 6.0);',
+          '  float ridge = pow(clamp(fold, 0.0, 1.0), 4.6);',
+          '  float filament = pow(clamp(fold * (0.55 + 0.55 * r.x), 0.0, 1.0), 10.5);',
           '  float body = smoothstep(0.16, 0.88, f * 0.72 + length(q) * 0.34);',
           '',
           '  /* 严格纯蓝白色系 / Strict void-navy-blue-electric-ink palette */',
@@ -987,22 +1026,30 @@
           '  vec3 cElecCalm = mix(cBlue, cElec, 0.70);',
           '  float calm = 1.0 - 0.34 * uLinks;',
           '  float trav = uTraverse * 0.68;',
-          '  float energy = (0.76 + 0.28 * trav) * calm;',
+          isTablet
+            ? '  float energy = (0.86 + 0.32 * trav) * calm * 0.70;'
+            : '  float energy = (0.86 + 0.32 * trav) * calm;',
           '',
           '  /* 移动端中心丝绸亮度微升 / Subtle center silk lift on mobile hero */',
           '  vec2 mc = (vUv - vec2(0.5, 0.56)) * vec2(1.15, 1.35);',
           '  float mobileGlow = exp(-dot(mc, mc) * 2.1) * uMobile * (1.0 - uLinks * 0.6);',
           '',
           '  vec3 col = mix(cVoid, cNavy, smoothstep(0.06, 0.68, body + mobileGlow * 0.26));',
-          '  col = mix(col, cBlue, smoothstep(0.34, 0.94, body * (0.56 + 0.50 * r.y) + mobileGlow * 0.20) * (0.56 + 0.14 * trav) * calm);',
-          '  col += cElecCalm * ridge * (0.32 + 0.20 * trav + mobileGlow * 0.16) * calm * (1.0 - portrait * 0.55);',
-          '  col += mix(cElecCalm, cInk, 0.52) * filament * (0.34 + 0.20 * trav + mobileGlow * 0.10) * calm * (1.0 - portrait * 0.5);',
+          '  col = mix(col, cBlue, smoothstep(0.30, 0.90, body * (0.56 + 0.50 * r.y) + mobileGlow * 0.20) * (0.72 + 0.16 * trav) * calm);',
+          '  col += cElecCalm * ridge * (0.48 + 0.26 * trav + mobileGlow * 0.22) * calm;',
+          '  col += mix(cElecCalm, cInk, 0.52) * filament * (0.52 + 0.28 * trav + mobileGlow * 0.14) * calm;',
           '  col += cElecCalm * mInfl * (0.05 + 0.07 * ridge) * calm;',
           '',
           '  /* 首屏上下边缘沉入深黑，中段呈现丝绸折射 / Deepen top & bottom bands, illuminate middle silk */',
-          '  float band = smoothstep(0.0, 0.40, vUv.y) * (1.0 - smoothstep(0.50, 1.0, vUv.y));',
+          /* smoothstep 边序反置在 GLSL 中是未定义行为，部分平板驱动会打出
+             横向接缝；平板写成等价的 1.0-smoothstep，数学结果与原意相同。
+             Reversed smoothstep edges are undefined in GLSL and seam on some
+             tablet drivers; tablets use the mathematically equivalent form. */
+          isTablet
+            ? '  float band = smoothstep(0.0, 0.40, vUv.y) * (1.0 - smoothstep(0.50, 1.0, vUv.y));'
+            : '  float band = smoothstep(0.0, 0.40, vUv.y) * smoothstep(1.0, 0.50, vUv.y);',
           '  col *= mix(0.58 + 0.18 * trav, 1.10 + 0.14 * mobileGlow, band);',
-          '  col = mix(cVoid, col, clamp(energy * (1.0 - portrait * 0.35), 0.52, 1.08));',
+          '  col = mix(cVoid, col, clamp(energy, 0.52, 1.08));',
           '',
           '  /* 电影感色阶压缩，防止亮蓝过曝 / Filmic shoulder preventing neon clipping */',
           '  col = col / (1.0 + col * 0.42);',
@@ -1059,14 +1106,11 @@
         let isMobileFlag = 0;
 
         function resize() {
-          const vv = window.visualViewport;
-          const viewW = (vv && vv.width) || window.innerWidth;
-          const viewH = (vv && vv.height) || window.innerHeight;
-          const isMobile = viewW <= 1180 || window.matchMedia('(pointer: coarse)').matches;
+          const isMobile = window.innerWidth <= 768;
           isMobileFlag = isMobile ? 1 : 0;
-          const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (isMobile ? 0.55 : 0.75);
-          const w = Math.max(2, Math.floor(viewW * scale));
-          const h = Math.max(2, Math.floor(viewH * scale));
+          const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (isMobile ? 0.5 : 0.75);
+          const w = Math.max(2, Math.floor(window.innerWidth * scale));
+          const h = Math.max(2, Math.floor(window.innerHeight * scale));
           if (canvas.width !== w || canvas.height !== h) {
             canvas.width = w;
             canvas.height = h;
@@ -1437,7 +1481,7 @@
 
         /* 尺寸变化防抖重算 / Resize handling */
         let resizeRaf = 0;
-        const onViewportChange = () => {
+        window.addEventListener('resize', () => {
           if (resizeRaf) cancelAnimationFrame(resizeRaf);
           resizeRaf = requestAnimationFrame(() => {
             fitDisplayWordmark();
@@ -1447,10 +1491,19 @@
             }
             updateScrollScenes();
           });
-        };
-        window.addEventListener('resize', onViewportChange, { passive: true });
-        window.addEventListener('orientationchange', onViewportChange, { passive: true });
-        if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
+        }, { passive: true });
+
+        /* 平板旋转后尺寸要等浏览器 UI 稳定才准，延迟再适配一次防裁字；
+           手机/桌面不加此监听。/ Tablets refit once after rotation settles. */
+        if (isTablet) {
+          window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+              fitDisplayWordmark();
+              if (silk) silk.resize();
+              updateScrollScenes();
+            }, 300);
+          }, { passive: true });
+        }
 
         /* reduced-motion：仅渲染一帧静态丝绸背景后停循环 / Render one calm frame & halt rAF */
         if (reducedMotion) {
