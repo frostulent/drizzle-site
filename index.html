@@ -7,7 +7,7 @@
   <title>DRIZZLE — RAIN, RENDERED.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Space+Grotesk:wght@300..700&display=swap">
   <style>
     /* 设计系统令牌 / Design system tokens */
     :root {
@@ -138,57 +138,6 @@
       opacity: 0.85;
     }
 
-    /* 点击涟漪（雨落水面）/ Click ripple, rain on water */
-    .ripple-ring {
-      position: fixed;
-      z-index: 60;
-      pointer-events: none;
-      border-radius: 50%;
-      border: 1.5px solid rgba(205, 224, 255, 0.92);
-      transform: translate(-50%, -50%) scale(0.08, 0.074);
-      opacity: 0.9;
-      animation: rippleExpand 950ms var(--ease-out-expo) forwards;
-    }
-
-    .ripple-ring.is-echo {
-      border-color: rgba(130, 170, 255, 0.58);
-      animation-delay: 110ms;
-      animation-duration: 1150ms;
-    }
-
-    .ripple-glow {
-      position: fixed;
-      z-index: 59;
-      pointer-events: none;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(70, 120, 255, 0.27) 0%, rgba(70, 120, 255, 0) 68%);
-      transform: translate(-50%, -50%) scale(0.3);
-      opacity: 0.9;
-      animation: rippleGlow 800ms ease-out forwards;
-    }
-
-    @keyframes rippleExpand {
-      0% { transform: translate(-50%, -50%) scale(0.08, 0.074); opacity: 0.9; }
-      70% { opacity: 0.35; }
-      100% { transform: translate(-50%, -50%) scale(1, 0.92); opacity: 0; }
-    }
-
-    @keyframes rippleGlow {
-      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; }
-      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
-    }
-
-    /* 暴雨彩蛋雨幕画布（丝绸之上、文字之下）/ Rainstorm easter-egg canvas */
-    #rain-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 4;
-      pointer-events: none;
-      opacity: 0;
-    }
-
     /* 眉题排版规范 / Eyebrow typographic token */
     .eyebrow {
       font-family: var(--font-sans);
@@ -317,6 +266,41 @@
       padding: 0.1em 0.06em;
     }
 
+    /* 批注逐字滚动槽（DesignBookmark「Word roll」手法）
+       Serif note word-roll slot (after DesignBookmark's Word roll) */
+    .note-slot {
+      position: relative;
+      display: block;
+      height: 1.18em;
+      clip-path: inset(-0.25em -0.6em);
+    }
+
+    .note-word {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      white-space: pre;
+    }
+
+    .note-ch {
+      display: inline-block;
+      transform: translate3d(0, 115%, 0);
+      opacity: 0;
+      transition: transform 720ms var(--ease-out-expo), opacity 520ms ease-out;
+      will-change: transform, opacity;
+    }
+
+    .note-word.is-in .note-ch {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .note-word.is-out .note-ch {
+      transform: translate3d(0, -115%, 0);
+      opacity: 0;
+    }
+
     .hero-note {
       display: inline-block;
       font-family: var(--font-serif);
@@ -363,11 +347,27 @@
     .char {
       display: inline-block;
       color: var(--ink);
-      background: linear-gradient(180deg, #ffffff 0%, #eef3ff 68%, #dae5ff 100%);
+      /* 底渐变 + 一道可扫过的光带（Scrolltide「Sateen」微光扫掠手法）
+         Base gradient plus a light band that can sweep across
+         (after Scrolltide's Sateen shimmer) */
+      background-image:
+        linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 58%),
+        linear-gradient(180deg, #ffffff 0%, #eef3ff 68%, #dae5ff 100%);
+      background-size: 260% 100%, 100% 100%;
+      background-position: 130% 0, 0 0;
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       will-change: transform;
+    }
+
+    .char.is-shining {
+      animation: charShine 1600ms var(--ease-out-expo) both;
+    }
+
+    @keyframes charShine {
+      from { background-position: 130% 0, 0 0; }
+      to { background-position: -30% 0, 0 0; }
     }
 
     /* 底部 SCROLL 细线指示 / Bottom scroll indicator */
@@ -492,6 +492,14 @@
       transform: translate3d(0, -50%, 0);
     }
 
+    /* 链接标签逐字字重波（DesignBookmark「Weight wave」手法，Archivo 可变轴）
+       Per-letter weight wave on link labels (after DesignBookmark's
+       Weight wave, on Archivo's variable axes) */
+    .link-label .ch {
+      display: inline-block;
+      white-space: pre;
+    }
+
     .link-label {
       display: block;
       font-family: var(--font-display);
@@ -580,6 +588,48 @@
       transition: background-color 300ms ease-out, color 300ms ease-out, border-color 300ms ease-out, transform 320ms var(--ease-out-expo);
     }
 
+    /* 按钮边缘流光（Scrolltide「Prism Key」手法，收成蓝白一色）
+       Flowing rim light on the button (after Scrolltide's Prism Key,
+       restrained to blue-white) */
+    @property --rim-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .top-btn {
+      position: relative;
+    }
+
+    .top-btn::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: conic-gradient(from var(--rim-angle),
+        rgba(22, 71, 232, 0) 0deg,
+        rgba(22, 71, 232, 0) 250deg,
+        rgba(80, 140, 255, 0.95) 305deg,
+        rgba(255, 255, 255, 1) 330deg,
+        rgba(22, 71, 232, 0) 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      animation: rimFlow 4.5s linear infinite;
+      pointer-events: none;
+    }
+
+    .top-btn:hover::before,
+    .top-btn:focus-visible::before {
+      animation-duration: 1.5s;
+    }
+
+    @keyframes rimFlow {
+      to { --rim-angle: 360deg; }
+    }
+
     .top-btn:hover,
     .top-btn:focus-visible {
       background-color: var(--ink);
@@ -601,6 +651,10 @@
       pointer-events: none;
       user-select: none;
       overflow: clip;
+    }
+
+    .footer-mark .ch {
+      display: inline-block;
     }
 
     .footer-mark {
@@ -834,11 +888,17 @@
         transition: none;
       }
 
-      .scroll-progress,
-      .ripple-ring,
-      .ripple-glow,
-      #rain-canvas {
+      .scroll-progress {
         display: none;
+      }
+
+      .char.is-shining,
+      .top-btn::before {
+        animation: none;
+      }
+
+      .note-ch {
+        transition: none;
       }
     }
   </style>
@@ -849,7 +909,6 @@
   <div class="fx-vignette" aria-hidden="true"></div>
   <div class="fx-grain" aria-hidden="true"></div>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-  <canvas id="rain-canvas" aria-hidden="true"></canvas>
 
   <!-- 桌面自定义光标 / Custom pointer -->
   <div class="cursor-ring" id="cursor-ring" aria-hidden="true">
@@ -1609,117 +1668,173 @@
         let cursorStretch = 0;
         let cursorAngle = 0;
         const heroChars = Array.from(document.querySelectorAll('#hero-title .char'));
-        let heroCharCenters = null;
 
-        /* 点击涟漪：任意位置点/触，雨落水面双环扩散
-           Click ripple anywhere: twin rings like rain on water */
-        let liveRipples = 0;
-        if (!reducedMotion) {
-          window.addEventListener('pointerdown', (e) => {
-            if (liveRipples > 14) return;
-            const size = Math.min(window.innerWidth, window.innerHeight) * 0.5;
-            const glow = document.createElement('div');
-            glow.className = 'ripple-glow';
-            glow.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${size}px;height:${size}px`;
-            document.body.appendChild(glow);
-            [false, true].forEach((echo) => {
-              const ring = document.createElement('div');
-              ring.className = 'ripple-ring' + (echo ? ' is-echo' : '');
-              ring.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${size}px;height:${size}px`;
-              document.body.appendChild(ring);
-              liveRipples++;
-              ring.addEventListener('animationend', () => {
-                ring.remove();
-                liveRipples--;
-              });
+        /* ===== 库手法一：巨字微光扫掠（Scrolltide Sateen）=====
+           Light sweep across the wordmark every ~7s */
+        if (!reducedMotion && heroChars.length) {
+          heroChars.forEach((el, i) => { el.style.animationDelay = (i * 90) + 'ms'; });
+          const shine = () => {
+            if (document.hidden || (window.scrollY || 0) > window.innerHeight * 0.6) return;
+            heroChars.forEach((el) => el.classList.add('is-shining'));
+            setTimeout(() => heroChars.forEach((el) => el.classList.remove('is-shining')), 2400);
+          };
+          setTimeout(shine, 2100);
+          setInterval(shine, 7200);
+        }
+
+        /* ===== 库手法二：批注逐字滚动（DesignBookmark Word roll）=====
+           Serif note rolls phrase to phrase, letter by letter */
+        if (!reducedMotion && heroNote) {
+          const phrases = ['a quiet downpour', 'rain, rendered', 'every drop, on cue', 'still falling'];
+          const slot = document.createElement('span');
+          slot.className = 'note-slot';
+          heroNote.textContent = '';
+          heroNote.appendChild(slot);
+          let phraseIdx = 0;
+          let currentWord = null;
+          const makeWord = (text) => {
+            const word = document.createElement('span');
+            word.className = 'note-word';
+            [...text].forEach((ch, k) => {
+              const c = document.createElement('span');
+              c.className = 'note-ch';
+              c.textContent = ch;
+              c.style.transitionDelay = (k * 26) + 'ms';
+              word.appendChild(c);
             });
-            glow.addEventListener('animationend', () => glow.remove());
-          }, { passive: true });
+            slot.appendChild(word);
+            return word;
+          };
+          const showPhrase = (idx, first) => {
+            if (currentWord) {
+              const old = currentWord;
+              old.classList.remove('is-in');
+              old.classList.add('is-out');
+              setTimeout(() => old.remove(), 1100);
+            }
+            currentWord = makeWord(phrases[idx]);
+            /* 槽宽锁最宽一句，右对齐不跳 / Slot width locked to widest phrase */
+            if (first) {
+              const probe = makeWord(phrases.reduce((a, b) => (b.length > a.length ? b : a)));
+              slot.style.width = Math.ceil(probe.getBoundingClientRect().width) + 'px';
+              probe.remove();
+              currentWord.classList.add('is-in');
+            } else {
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (currentWord) currentWord.classList.add('is-in');
+              }));
+            }
+          };
+          /* 首句立即就位（跟入场动画一起），字体到后再校准槽宽
+             First phrase in place immediately; slot width recalibrated
+             once the serif font arrives */
+          showPhrase(0, true);
+          setInterval(() => {
+            if (document.hidden || (window.scrollY || 0) > window.innerHeight * 0.6) return;
+            phraseIdx = (phraseIdx + 1) % phrases.length;
+            showPhrase(phraseIdx, false);
+          }, 3600);
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+              const probe = makeWord(phrases.reduce((a, b) => (b.length > a.length ? b : a)));
+              slot.style.width = Math.ceil(probe.getBoundingClientRect().width) + 'px';
+              probe.remove();
+            });
+          }
         }
 
-        /* 暴雨彩蛋：2.6 秒内连点巨字 5 下，5 秒暴雨后平息
-           Rainstorm easter egg: tap the wordmark 5x within 2.6s */
-        const rainCanvas = document.getElementById('rain-canvas');
-        const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
-        const storm = { until: 0, startedAt: 0, drops: [], clicks: [] };
-        function stormIntensity(now) {
-          if (!storm.until || now >= storm.until) return 0;
-          const inT = clamp((now - storm.startedAt) / 600, 0, 1);
-          const outT = clamp((storm.until - now) / 1100, 0, 1);
-          return Math.min(inT, outT);
-        }
-        function startStorm() {
-          const now = performance.now();
-          storm.startedAt = now;
-          storm.until = now + 5200;
-          if (rainCanvas && rainCtx) {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            rainCanvas.width = Math.floor(window.innerWidth * dpr);
-            rainCanvas.height = Math.floor(window.innerHeight * dpr);
-            rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const count = Math.round(clamp(window.innerWidth / 9, 70, 170));
-            storm.drops = Array.from({ length: count }, () => ({
-              x: Math.random() * (window.innerWidth + 200) - 100,
-              y: Math.random() * window.innerHeight,
-              len: 14 + Math.random() * 26,
-              speed: 620 + Math.random() * 560,
-              alpha: 0.12 + Math.random() * 0.4
-            }));
-          }
-          const heroNoteEl = document.getElementById('hero-note');
-          if (heroNoteEl && !heroNoteEl.dataset.stormText) {
-            heroNoteEl.dataset.stormText = heroNoteEl.textContent;
-            heroNoteEl.textContent = 'a proper downpour';
-            setTimeout(() => {
-              heroNoteEl.textContent = heroNoteEl.dataset.stormText;
-              delete heroNoteEl.dataset.stormText;
-            }, 5200);
-          }
-          document.querySelectorAll('.hero-nav [data-eyebrow]').forEach((el) => scrambleText(el, 700));
-        }
-        function drawRain(dt, intensity) {
-          if (!rainCanvas || !rainCtx) return;
-          rainCanvas.style.opacity = intensity > 0 ? '1' : '0';
-          if (intensity <= 0) return;
-          const w = window.innerWidth;
-          const h = window.innerHeight;
-          rainCtx.clearRect(0, 0, w, h);
-          rainCtx.lineWidth = 1;
-          rainCtx.lineCap = 'round';
-          const slant = -0.16;
-          storm.drops.forEach((d) => {
-            d.y += d.speed * dt;
-            d.x += d.speed * slant * dt;
-            if (d.y - d.len > h) {
-              d.y = -d.len - Math.random() * 60;
-              d.x = Math.random() * (w + 200) - 60;
-            }
-            rainCtx.strokeStyle = `rgba(185, 210, 255, ${(d.alpha * intensity).toFixed(3)})`;
-            rainCtx.beginPath();
-            rainCtx.moveTo(d.x, d.y);
-            rainCtx.lineTo(d.x - d.len * slant, d.y - d.len);
-            rainCtx.stroke();
+        /* ===== 库手法三：字重波（DesignBookmark Weight wave）=====
+           链接标签（Archivo wdth/wght 双轴）+ 页尾巨字（Space Grotesk wght，
+           无指针时波峰自己来回扫）。Gaussian swell of weight follows
+           the pointer; the footer swell sweeps by itself when idle. */
+        const weightWaves = [];
+        function splitChars(el) {
+          const text = el.textContent;
+          el.textContent = '';
+          return [...text].map((ch) => {
+            const c = document.createElement('span');
+            c.className = 'ch';
+            c.textContent = ch;
+            c.setAttribute('aria-hidden', 'true');
+            el.appendChild(c);
+            return c;
           });
         }
-        if (!reducedMotion && heroTitleWrap) {
-          heroTitleWrap.addEventListener('pointerdown', (e) => {
-            const now = performance.now();
-            storm.clicks = storm.clicks.filter((t) => now - t < 2600);
-            storm.clicks.push(now);
-            /* 被点字母压一下作反馈 / Squash the tapped char as feedback */
-            const mask = e.target.closest ? e.target.closest('.char-mask') : null;
-            if (mask && mask.animate) {
-              mask.animate(
-                [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0.93)' }, { transform: 'scaleY(1)' }],
-                { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-              );
+        if (!reducedMotion) {
+          document.querySelectorAll('a.link-row').forEach((row) => {
+            const labels = Array.from(row.querySelectorAll('.link-label'));
+            const groups = labels.map((label) => splitChars(label));
+            const wave = {
+              kind: 'link', row, groups,
+              focus: -1, focusTarget: -1,
+              weights: groups[0].map(() => 800)
+            };
+            if (finePointer) {
+              row.addEventListener('pointermove', (e) => {
+                const label = labels[0];
+                const r = label.getBoundingClientRect();
+                wave.focusTarget = clamp((e.clientX - r.left) / Math.max(1, r.width), -0.2, 1.2);
+              }, { passive: true });
+              row.addEventListener('pointerleave', () => { wave.focusTarget = -1; });
             }
-            if (storm.clicks.length >= 5 && now >= storm.until) {
-              storm.clicks = [];
-              startStorm();
+            weightWaves.push(wave);
+          });
+
+          const footerMarkEl = document.getElementById('footer-mark');
+          if (footerMarkEl) {
+            const chars = splitChars(footerMarkEl);
+            const wave = {
+              kind: 'footer', row: footerMarkEl, groups: [chars],
+              focus: -0.2, focusTarget: -0.2, idle: true,
+              weights: chars.map(() => 460)
+            };
+            if (finePointer) {
+              footerMarkEl.style.pointerEvents = 'auto';
+              footerMarkEl.addEventListener('pointermove', (e) => {
+                const r = footerMarkEl.getBoundingClientRect();
+                wave.idle = false;
+                wave.focusTarget = clamp((e.clientX - r.left) / Math.max(1, r.width), -0.2, 1.2);
+              }, { passive: true });
+              footerMarkEl.addEventListener('pointerleave', () => { wave.idle = true; });
             }
-          }, { passive: true });
+            weightWaves.push(wave);
+          }
         }
+        function updateWeightWaves(now) {
+          weightWaves.forEach((wave) => {
+            if (wave.kind === 'footer' && wave.idle) {
+              /* 无人指时波峰自己扫（库原行为）/ Idle self-sweep */
+              const t = now * 0.001;
+              wave.focusTarget = -0.08 + 1.16 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 5.2));
+            }
+            wave.focus = wave.focus < -0.5 && wave.focusTarget >= -0.5
+              ? wave.focusTarget
+              : lerp(wave.focus, wave.focusTarget, 0.12);
+            const n = wave.weights.length;
+            const active = wave.focusTarget > -0.5;
+            for (let i = 0; i < n; i++) {
+              const centre = (i + 0.5) / n;
+              const d = (centre - wave.focus) / 0.16;
+              const swell = active ? Math.exp(-d * d) : 0;
+              const target = wave.kind === 'link'
+                ? 560 + 340 * swell
+                : 430 + 270 * swell;
+              wave.weights[i] = lerp(wave.weights[i], target, 0.16);
+              const w = wave.weights[i];
+              wave.groups.forEach((group) => {
+                const el = group[i];
+                if (!el) return;
+                if (wave.kind === 'link') {
+                  const wdth = 108 + 17 * clamp((w - 560) / 340, 0, 1);
+                  el.style.fontVariationSettings = `'wdth' ${wdth.toFixed(1)}, 'wght' ${w.toFixed(0)}`;
+                } else {
+                  el.style.fontVariationSettings = `'wght' ${w.toFixed(0)}`;
+                }
+              });
+            }
+          });
+        }
+
         const enableCursor = finePointer && !reducedMotion && cursorRing && cursorDot;
 
         if (enableCursor) {
@@ -1796,7 +1911,6 @@
         window.addEventListener('resize', () => {
           if (resizeRaf) cancelAnimationFrame(resizeRaf);
           resizeRaf = requestAnimationFrame(() => {
-            heroCharCenters = null;
             fitDisplayWordmark();
             if (silk) {
               silk.resize();
@@ -1853,9 +1967,7 @@
           if (!lastTime) lastTime = now;
           const dt = Math.min(0.05, (now - lastTime) * 0.001);
           lastTime = now;
-          const stormLevel = stormIntensity(now);
-          /* 暴雨时丝绸流速约 3.4 倍 / Silk flows ~3.4x faster in the storm */
-          elapsed += dt * (1 + stormLevel * 2.4);
+          elapsed += dt;
 
           /* 穿越段限速：只钳制 Lenis 动画的即时目标（animate.to），
              完整目标（targetScroll）保留，用户划多远最终仍到多远，
@@ -1911,11 +2023,12 @@
               mouse.x,
               mouse.y,
               scrollState.scrollNorm,
-              Math.max(scrollState.traversePeak, stormLevel * 0.85),
+              scrollState.traversePeak,
               scrollState.linksActive
             );
           }
-          drawRain(dt, stormLevel);
+
+          updateWeightWaves(now);
 
           if (enableCursor && mouse.active) {
             const prevCursorX = cursorX;
@@ -1943,29 +2056,6 @@
             cursorDot.style.transform = `translate3d(${mouse.px.toFixed(2)}px, ${mouse.py.toFixed(2)}px, 0)`;
           }
 
-          /* 巨字字母鼠标邻近微抬（仅首屏静止时，入场结束后）
-             Hero char proximity lift, only at rest on the first screen */
-          if (finePointer && mouse.active && elapsed > 2.4 &&
-              (window.scrollY || 0) < 4 && heroChars.length) {
-            if (!heroCharCenters) {
-              heroCharCenters = heroChars.map((el) => {
-                const r = el.getBoundingClientRect();
-                return { x: r.left + r.width / 2, y: r.top + r.height / 2, lift: 0 };
-              });
-            }
-            heroChars.forEach((el, i) => {
-              const c = heroCharCenters[i];
-              const d = Math.hypot(mouse.px - c.x, mouse.py - c.y);
-              const target = clamp(1 - d / 340, 0, 1);
-              c.lift = lerp(c.lift, target * target * 12, 0.12);
-              el.style.transform = c.lift > 0.05
-                ? `translate3d(0, ${(-c.lift).toFixed(2)}px, 0)`
-                : '';
-            });
-          } else if (heroCharCenters) {
-            heroChars.forEach((el) => { el.style.transform = ''; });
-            heroCharCenters = null;
-          }
         }
 
         document.addEventListener('visibilitychange', () => {
