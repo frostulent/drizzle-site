@@ -20,7 +20,7 @@
       --line: rgba(238, 243, 255, 0.16);
 
       --pad-x: clamp(20px, 4vw, 64px);
-      --hero-fs: clamp(56px, 20.5vw, 310px);
+      --hero-fs: clamp(44px, 16.5vw, 310px);
 
       --font-hero: 'Space Grotesk', system-ui, -apple-system, sans-serif;
       --font-display: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -591,6 +591,23 @@
       }
     }
 
+
+    /* 平板适配 / Tablet refinements (601-1180px) */
+    @media (min-width: 601px) and (max-width: 1180px) {
+      :root { --pad-x: clamp(28px, 4.5vw, 48px); }
+      .traverse-phrase { font-size: clamp(30px, 4.2vw, 42px); }
+      .hero-note { font-size: clamp(20px, 2.6vw, 26px); }
+      .link-label { font-size: clamp(52px, 9vw, 88px); }
+      .link-row { height: 20vh; min-height: 132px; }
+      .act-links { min-height: 72vh; padding-block: 80px 72px; }
+    }
+    /* 竖屏（平板/手机竖握）：首屏纵向节奏与背景压暗由 shader portrait 系数配合 */
+    @media (max-aspect-ratio: 3/4) {
+      .hero-display { margin-bottom: 4vh; }
+      .traverse-phrase { font-size: clamp(24px, 5.6vw, 40px); }
+      .fx-vignette { box-shadow: inset 0 0 160px rgba(2, 4, 10, 0.72); }
+    }
+
     /* 移动端细节调校 / Mobile responsive refinements */
     @media (max-width: 600px) {
       .eyebrow {
@@ -844,7 +861,8 @@
         root.style.setProperty('--hero-fs', probeSize + 'px');
         const measured = heroTitle.getBoundingClientRect().width;
         if (measured > 0) {
-          const targetWidth = window.innerWidth * 0.955;
+          const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+          const targetWidth = vw * 0.94;
           const fitted = Math.max(36, Math.min(440, (targetWidth / measured) * probeSize));
           root.style.setProperty('--hero-fs', fitted.toFixed(2) + 'px');
         }
@@ -924,7 +942,9 @@
           '}',
           '',
           'void main() {',
-          '  vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);',
+          '  float asp = uRes.x / max(uRes.y, 1.0);',
+          '  vec2 aspect = vec2(max(asp, 1.0), max(1.0 / max(asp, 0.001), 1.0));',
+          '  float portrait = clamp(1.0 - asp, 0.0, 0.45);',
           '  vec2 uv = (vUv - 0.5) * aspect;',
           '  vec2 m = (uMouse - 0.5) * aspect;',
           '',
@@ -972,14 +992,14 @@
           '',
           '  vec3 col = mix(cVoid, cNavy, smoothstep(0.06, 0.68, body + mobileGlow * 0.26));',
           '  col = mix(col, cBlue, smoothstep(0.30, 0.90, body * (0.56 + 0.50 * r.y) + mobileGlow * 0.20) * (0.72 + 0.16 * trav) * calm);',
-          '  col += cElecCalm * ridge * (0.48 + 0.26 * trav + mobileGlow * 0.22) * calm;',
-          '  col += mix(cElecCalm, cInk, 0.52) * filament * (0.52 + 0.28 * trav + mobileGlow * 0.14) * calm;',
+          '  col += cElecCalm * ridge * (0.48 + 0.26 * trav + mobileGlow * 0.22) * calm * (1.0 - portrait * 0.55);',
+          '  col += mix(cElecCalm, cInk, 0.52) * filament * (0.52 + 0.28 * trav + mobileGlow * 0.14) * calm * (1.0 - portrait * 0.5);',
           '  col += cElecCalm * mInfl * (0.05 + 0.07 * ridge) * calm;',
           '',
           '  /* 首屏上下边缘沉入深黑，中段呈现丝绸折射 / Deepen top & bottom bands, illuminate middle silk */',
           '  float band = smoothstep(0.0, 0.40, vUv.y) * smoothstep(1.0, 0.50, vUv.y);',
           '  col *= mix(0.58 + 0.18 * trav, 1.10 + 0.14 * mobileGlow, band);',
-          '  col = mix(cVoid, col, clamp(energy, 0.52, 1.08));',
+          '  col = mix(cVoid, col, clamp(energy * (1.0 - portrait * 0.35), 0.52, 1.08));',
           '',
           '  /* 电影感色阶压缩，防止亮蓝过曝 / Filmic shoulder preventing neon clipping */',
           '  col = col / (1.0 + col * 0.42);',
@@ -1036,11 +1056,14 @@
         let isMobileFlag = 0;
 
         function resize() {
-          const isMobile = window.innerWidth <= 768;
+          const vv = window.visualViewport;
+          const viewW = (vv && vv.width) || window.innerWidth;
+          const viewH = (vv && vv.height) || window.innerHeight;
+          const isMobile = viewW <= 1180 || window.matchMedia('(pointer: coarse)').matches;
           isMobileFlag = isMobile ? 1 : 0;
-          const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (isMobile ? 0.5 : 0.75);
-          const w = Math.max(2, Math.floor(window.innerWidth * scale));
-          const h = Math.max(2, Math.floor(window.innerHeight * scale));
+          const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (isMobile ? 0.55 : 0.75);
+          const w = Math.max(2, Math.floor(viewW * scale));
+          const h = Math.max(2, Math.floor(viewH * scale));
           if (canvas.width !== w || canvas.height !== h) {
             canvas.width = w;
             canvas.height = h;
@@ -1411,7 +1434,7 @@
 
         /* 尺寸变化防抖重算 / Resize handling */
         let resizeRaf = 0;
-        window.addEventListener('resize', () => {
+        const onViewportChange = () => {
           if (resizeRaf) cancelAnimationFrame(resizeRaf);
           resizeRaf = requestAnimationFrame(() => {
             fitDisplayWordmark();
@@ -1421,7 +1444,10 @@
             }
             updateScrollScenes();
           });
-        }, { passive: true });
+        };
+        window.addEventListener('resize', onViewportChange, { passive: true });
+        window.addEventListener('orientationchange', onViewportChange, { passive: true });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
 
         /* reduced-motion：仅渲染一帧静态丝绸背景后停循环 / Render one calm frame & halt rAF */
         if (reducedMotion) {
