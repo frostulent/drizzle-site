@@ -138,6 +138,57 @@
       opacity: 0.85;
     }
 
+    /* 点击涟漪（雨落水面）/ Click ripple, rain on water */
+    .ripple-ring {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      border-radius: 50%;
+      border: 1.5px solid rgba(205, 224, 255, 0.92);
+      transform: translate(-50%, -50%) scale(0.08, 0.074);
+      opacity: 0.9;
+      animation: rippleExpand 950ms var(--ease-out-expo) forwards;
+    }
+
+    .ripple-ring.is-echo {
+      border-color: rgba(130, 170, 255, 0.58);
+      animation-delay: 110ms;
+      animation-duration: 1150ms;
+    }
+
+    .ripple-glow {
+      position: fixed;
+      z-index: 59;
+      pointer-events: none;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(70, 120, 255, 0.27) 0%, rgba(70, 120, 255, 0) 68%);
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0.9;
+      animation: rippleGlow 800ms ease-out forwards;
+    }
+
+    @keyframes rippleExpand {
+      0% { transform: translate(-50%, -50%) scale(0.08, 0.074); opacity: 0.9; }
+      70% { opacity: 0.35; }
+      100% { transform: translate(-50%, -50%) scale(1, 0.92); opacity: 0; }
+    }
+
+    @keyframes rippleGlow {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+
+    /* 暴雨彩蛋雨幕画布（丝绸之上、文字之下）/ Rainstorm easter-egg canvas */
+    #rain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+    }
+
     /* 眉题排版规范 / Eyebrow typographic token */
     .eyebrow {
       font-family: var(--font-sans);
@@ -783,7 +834,10 @@
         transition: none;
       }
 
-      .scroll-progress {
+      .scroll-progress,
+      .ripple-ring,
+      .ripple-glow,
+      #rain-canvas {
         display: none;
       }
     }
@@ -795,6 +849,7 @@
   <div class="fx-vignette" aria-hidden="true"></div>
   <div class="fx-grain" aria-hidden="true"></div>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+  <canvas id="rain-canvas" aria-hidden="true"></canvas>
 
   <!-- 桌面自定义光标 / Custom pointer -->
   <div class="cursor-ring" id="cursor-ring" aria-hidden="true">
@@ -1555,6 +1610,116 @@
         let cursorAngle = 0;
         const heroChars = Array.from(document.querySelectorAll('#hero-title .char'));
         let heroCharCenters = null;
+
+        /* 点击涟漪：任意位置点/触，雨落水面双环扩散
+           Click ripple anywhere: twin rings like rain on water */
+        let liveRipples = 0;
+        if (!reducedMotion) {
+          window.addEventListener('pointerdown', (e) => {
+            if (liveRipples > 14) return;
+            const size = Math.min(window.innerWidth, window.innerHeight) * 0.5;
+            const glow = document.createElement('div');
+            glow.className = 'ripple-glow';
+            glow.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${size}px;height:${size}px`;
+            document.body.appendChild(glow);
+            [false, true].forEach((echo) => {
+              const ring = document.createElement('div');
+              ring.className = 'ripple-ring' + (echo ? ' is-echo' : '');
+              ring.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${size}px;height:${size}px`;
+              document.body.appendChild(ring);
+              liveRipples++;
+              ring.addEventListener('animationend', () => {
+                ring.remove();
+                liveRipples--;
+              });
+            });
+            glow.addEventListener('animationend', () => glow.remove());
+          }, { passive: true });
+        }
+
+        /* 暴雨彩蛋：2.6 秒内连点巨字 5 下，5 秒暴雨后平息
+           Rainstorm easter egg: tap the wordmark 5x within 2.6s */
+        const rainCanvas = document.getElementById('rain-canvas');
+        const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+        const storm = { until: 0, startedAt: 0, drops: [], clicks: [] };
+        function stormIntensity(now) {
+          if (!storm.until || now >= storm.until) return 0;
+          const inT = clamp((now - storm.startedAt) / 600, 0, 1);
+          const outT = clamp((storm.until - now) / 1100, 0, 1);
+          return Math.min(inT, outT);
+        }
+        function startStorm() {
+          const now = performance.now();
+          storm.startedAt = now;
+          storm.until = now + 5200;
+          if (rainCanvas && rainCtx) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            rainCanvas.width = Math.floor(window.innerWidth * dpr);
+            rainCanvas.height = Math.floor(window.innerHeight * dpr);
+            rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const count = Math.round(clamp(window.innerWidth / 9, 70, 170));
+            storm.drops = Array.from({ length: count }, () => ({
+              x: Math.random() * (window.innerWidth + 200) - 100,
+              y: Math.random() * window.innerHeight,
+              len: 14 + Math.random() * 26,
+              speed: 620 + Math.random() * 560,
+              alpha: 0.12 + Math.random() * 0.4
+            }));
+          }
+          const heroNoteEl = document.getElementById('hero-note');
+          if (heroNoteEl && !heroNoteEl.dataset.stormText) {
+            heroNoteEl.dataset.stormText = heroNoteEl.textContent;
+            heroNoteEl.textContent = 'a proper downpour';
+            setTimeout(() => {
+              heroNoteEl.textContent = heroNoteEl.dataset.stormText;
+              delete heroNoteEl.dataset.stormText;
+            }, 5200);
+          }
+          document.querySelectorAll('.hero-nav [data-eyebrow]').forEach((el) => scrambleText(el, 700));
+        }
+        function drawRain(dt, intensity) {
+          if (!rainCanvas || !rainCtx) return;
+          rainCanvas.style.opacity = intensity > 0 ? '1' : '0';
+          if (intensity <= 0) return;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          rainCtx.clearRect(0, 0, w, h);
+          rainCtx.lineWidth = 1;
+          rainCtx.lineCap = 'round';
+          const slant = -0.16;
+          storm.drops.forEach((d) => {
+            d.y += d.speed * dt;
+            d.x += d.speed * slant * dt;
+            if (d.y - d.len > h) {
+              d.y = -d.len - Math.random() * 60;
+              d.x = Math.random() * (w + 200) - 60;
+            }
+            rainCtx.strokeStyle = `rgba(185, 210, 255, ${(d.alpha * intensity).toFixed(3)})`;
+            rainCtx.beginPath();
+            rainCtx.moveTo(d.x, d.y);
+            rainCtx.lineTo(d.x - d.len * slant, d.y - d.len);
+            rainCtx.stroke();
+          });
+        }
+        if (!reducedMotion && heroTitleWrap) {
+          heroTitleWrap.addEventListener('pointerdown', (e) => {
+            const now = performance.now();
+            storm.clicks = storm.clicks.filter((t) => now - t < 2600);
+            storm.clicks.push(now);
+            /* 被点字母压一下作反馈 / Squash the tapped char as feedback */
+            const mask = e.target.closest ? e.target.closest('.char-mask') : null;
+            if (mask && mask.animate) {
+              mask.animate(
+                [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0.93)' }, { transform: 'scaleY(1)' }],
+                { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+            }
+            if (storm.clicks.length >= 5 && now >= storm.until) {
+              storm.clicks = [];
+              startStorm();
+            }
+          }, { passive: true });
+        }
         const enableCursor = finePointer && !reducedMotion && cursorRing && cursorDot;
 
         if (enableCursor) {
@@ -1688,7 +1853,9 @@
           if (!lastTime) lastTime = now;
           const dt = Math.min(0.05, (now - lastTime) * 0.001);
           lastTime = now;
-          elapsed += dt;
+          const stormLevel = stormIntensity(now);
+          /* 暴雨时丝绸流速约 3.4 倍 / Silk flows ~3.4x faster in the storm */
+          elapsed += dt * (1 + stormLevel * 2.4);
 
           /* 穿越段限速：只钳制 Lenis 动画的即时目标（animate.to），
              完整目标（targetScroll）保留，用户划多远最终仍到多远，
@@ -1744,10 +1911,11 @@
               mouse.x,
               mouse.y,
               scrollState.scrollNorm,
-              scrollState.traversePeak,
+              Math.max(scrollState.traversePeak, stormLevel * 0.85),
               scrollState.linksActive
             );
           }
+          drawRain(dt, stormLevel);
 
           if (enableCursor && mouse.active) {
             const prevCursorX = cursorX;
