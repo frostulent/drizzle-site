@@ -134,10 +134,16 @@
       color: var(--muted);
     }
 
-    /* 幕1 & 幕2：首屏 + 穿越粘性舞台 / Act 1 & 2: Hero + Traverse sticky stage */
+    /* 幕1 & 幕2：首屏 + 穿越粘性舞台 / Act 1 & 2: Hero + Traverse sticky stage
+       高度 320vh = 穿越滚动距离 220vh（原 220vh 舞台只有 120vh 距离，
+       巨字放大/横移/字距展开挤在一屏多里太赶）；拉长后同一套动画
+       映射到近两倍滚动距离，速度约降为原来的 55%，相对节奏不变。
+       320vh stage = 220vh of traverse scroll (was 120vh), so the same
+       animation plays over nearly twice the scroll distance (~55% speed)
+       with identical relative timing. */
     .stage-pin {
       position: relative;
-      height: 220vh;
+      height: 320vh;
       width: 100%;
     }
 
