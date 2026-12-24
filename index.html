@@ -135,15 +135,13 @@
     }
 
     /* 幕1 & 幕2：首屏 + 穿越粘性舞台 / Act 1 & 2: Hero + Traverse sticky stage
-       高度 320vh = 穿越滚动距离 220vh（原 220vh 舞台只有 120vh 距离，
-       巨字放大/横移/字距展开挤在一屏多里太赶）；拉长后同一套动画
-       映射到近两倍滚动距离，速度约降为原来的 55%，相对节奏不变。
-       320vh stage = 220vh of traverse scroll (was 120vh), so the same
-       animation plays over nearly twice the scroll distance (~55% speed)
-       with identical relative timing. */
+       穿越速度靠下方 JS 限速（最高约 1.35 屏/秒），不靠拉长距离，
+       舞台保持原高 220vh（穿越滚动距离 120vh）。
+       Traverse speed is capped in JS (~1.35 screens/s max) rather than by
+       stretching distance; stage stays at the original 220vh. */
     .stage-pin {
       position: relative;
-      height: 320vh;
+      height: 220vh;
       width: 100%;
     }
 
@@ -1390,26 +1388,37 @@
         runEntranceAnimations();
         updateScrollScenes();
 
-        /* Lenis 平滑滚动（触摸不劫持）/ Lenis smooth wheel scroll */
+        /* Lenis 平滑滚动：滚轮与触摸都虚拟化，穿越段才能统一限速
+           （原生触摸惯性无法限速，硬拦会和系统动量打架、更难看）。
+           触摸惯性由 Lenis 接管，lerp 与滚轮一致，限速公式两端通用。
+           Lenis virtualizes wheel AND touch so the traverse speed cap below
+           applies everywhere; native touch momentum cannot be capped without
+           fighting the OS. Touch inertia is handled by Lenis at the same lerp. */
+        const SCROLL_LERP = 0.09;
         let lenis = null;
+        let scrollCapActive = false;
+        let scrollCapBypassUntil = 0;
         if (!reducedMotion && typeof window.Lenis === 'function') {
           try {
             lenis = new window.Lenis({
-              lerp: 0.09,
+              lerp: SCROLL_LERP,
               smoothWheel: true,
-              syncTouch: false
+              syncTouch: true,
+              syncTouchLerp: SCROLL_LERP
             });
           } catch (_) {
             lenis = null;
           }
         }
 
-        /* BACK TO TOP 按钮 / Back to top button */
+        /* BACK TO TOP 按钮（回顶动画不限速）/ Back to top (cap bypassed) */
         if (backToTopBtn) {
           backToTopBtn.addEventListener('click', () => {
             if (reducedMotion) {
               window.scrollTo(0, 0);
             } else if (lenis) {
+              scrollCapBypassUntil = performance.now() + 1600;
+              scrollCapActive = false;
               lenis.scrollTo(0, { duration: 1.35 });
             } else {
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1555,6 +1564,48 @@
           const dt = Math.min(0.05, (now - lastTime) * 0.001);
           lastTime = now;
           elapsed += dt;
+
+          /* 穿越段限速：只钳制 Lenis 动画的即时目标（animate.to），
+             完整目标（targetScroll）保留，用户划多远最终仍到多远，
+             只是穿越段内最高约 1.35 屏/秒（lerp 0.09 × 0.25 屏领先量
+             × 60 帧），不会一划就把巨字穿越甩过去；离开穿越段后恢复
+             原目标继续滑行。慢滚时领先量不足上限，完全不受影响。
+             Traverse speed cap: clamp only Lenis' immediate animation target
+             (animate.to) to a 0.25-screen lead, capping velocity at
+             ~1.35 screens/s (0.09 lerp × 0.25 × 60fps) inside the traverse.
+             The full targetScroll is preserved, so a hard flick still lands
+             where it aimed, just not instantly; leaving the traverse restores
+             the original target. Slow scrolling never reaches the cap. */
+          if (lenis && stagePin && lenis.animate &&
+              typeof lenis.targetScroll === 'number' &&
+              typeof lenis.animatedScroll === 'number') {
+            const pinTop = stagePin.offsetTop;
+            const pinTravel = Math.max(1, stagePin.offsetHeight - window.innerHeight);
+            const pos = lenis.animatedScroll;
+            const inTraverse = pos >= pinTop - 2 && pos <= pinTop + pinTravel + 2;
+            if (performance.now() < scrollCapBypassUntil) {
+              scrollCapActive = false;
+            } else if (inTraverse) {
+              const maxLead = window.innerHeight * 0.25;
+              const diff = lenis.targetScroll - pos;
+              if (Math.abs(diff) > maxLead) {
+                lenis.animate.to = pos + Math.sign(diff) * maxLead;
+                scrollCapActive = true;
+              } else {
+                lenis.animate.to = lenis.targetScroll;
+                scrollCapActive = false;
+              }
+            } else if (scrollCapActive) {
+              scrollCapActive = false;
+              /* Lenis 对「目标未变」的 scrollTo 直接返回，先把 targetScroll
+                 退回钳制值再恢复完整目标，否则剩余滑行会丢。
+                 Lenis no-ops scrollTo when the target is unchanged, so rewind
+                 targetScroll to the clamped value before restoring it. */
+              const restoreTarget = lenis.targetScroll;
+              lenis.targetScroll = lenis.animate.to;
+              lenis.scrollTo(restoreTarget, { lerp: SCROLL_LERP });
+            }
+          }
 
           if (lenis) lenis.raf(now);
           updateScrollScenes();
