@@ -189,6 +189,59 @@
       border-bottom: 1px solid var(--line);
     }
 
+    /* 左上角独立入口：动效实验室 / Top-left entrance to the Motion Lab */
+    .nav-left {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(18px, 3vw, 34px);
+    }
+
+    .nav-lab {
+      position: relative;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      padding-bottom: 3px;
+      transition: color 260ms ease-out;
+    }
+
+    .nav-lab::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: 100% 50%;
+      transition: transform 420ms var(--ease-out-expo);
+    }
+
+    .nav-lab:hover,
+    .nav-lab:focus-visible {
+      color: var(--ink);
+    }
+
+    .nav-lab:hover::after,
+    .nav-lab:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: 0 50%;
+    }
+
+    .nav-lab .arr {
+      display: inline-block;
+      transition: transform 300ms var(--ease-out-expo);
+    }
+
+    .nav-lab:hover .arr {
+      transform: translate(2px, -2px);
+    }
+
     .nav-brand {
       font-family: var(--font-hero);
       font-weight: 700;
@@ -769,6 +822,11 @@
         letter-spacing: 0.18em;
       }
 
+      .nav-lab {
+        font-size: 10px;
+        letter-spacing: 0.22em;
+      }
+
       .hero-display {
         margin-bottom: 6vh;
       }
@@ -925,7 +983,10 @@
       <div class="stage-sticky">
         <header class="hero-nav" id="hero-nav">
           <div class="hero-nav-inner">
-            <span class="nav-brand">DRIZZLE</span>
+            <span class="nav-left">
+              <span class="nav-brand">DRIZZLE</span>
+              <a class="nav-lab" href="motion.html">Motion Lab <span class="arr">↗</span></a>
+            </span>
             <span class="eyebrow" data-eyebrow>RAIN, RENDERED.</span>
           </div>
         </header>

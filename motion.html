@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#02040a">
+  <title>MOTION LAB — DRIZZLE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Space+Grotesk:wght@300..700&display=swap">
+  <style>
+    /* 设计令牌与主站一致 / Same tokens as the main site */
+    :root {
+      --void: #02040a;
+      --navy: #04102e;
+      --blue: #0a2a8f;
+      --electric: #1647e8;
+      --ink: #eef3ff;
+      --muted: rgba(238, 243, 255, 0.55);
+      --line: rgba(238, 243, 255, 0.16);
+      --pad-x: clamp(20px, 4vw, 64px);
+      --font-hero: 'Space Grotesk', system-ui, sans-serif;
+      --font-display: 'Archivo', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--void);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      scrollbar-width: none;
+    }
+    html::-webkit-scrollbar { display: none; }
+    ::selection { background: var(--ink); color: var(--void); }
+
+    body {
+      min-height: 100vh;
+      overflow-x: clip;
+      position: relative;
+      background:
+        radial-gradient(90% 60% at 85% -10%, rgba(22, 71, 232, 0.28) 0%, rgba(22, 71, 232, 0) 60%),
+        radial-gradient(70% 55% at -10% 30%, rgba(10, 42, 143, 0.32) 0%, rgba(10, 42, 143, 0) 62%),
+        radial-gradient(80% 50% at 110% 85%, rgba(22, 71, 232, 0.18) 0%, rgba(22, 71, 232, 0) 60%),
+        linear-gradient(180deg, #03061a 0%, var(--void) 40%, #02030c 100%);
+      background-attachment: fixed;
+    }
+
+    .fx-grain {
+      position: fixed; inset: 0; z-index: 3; pointer-events: none;
+      opacity: 0.05; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 240px 240px;
+    }
+
+    main { position: relative; z-index: 10; padding-inline: var(--pad-x); }
+
+    .eyebrow {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.32em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    /* 顶栏 / Top bar */
+    .lab-nav {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+      padding: clamp(20px, 2.8vh, 32px) 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .lab-back {
+      font-family: var(--font-hero); font-weight: 700; font-size: 13px;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--ink); text-decoration: none;
+    }
+    .lab-back .arr { display: inline-block; transition: transform 300ms var(--ease-out-expo); }
+    .lab-back:hover .arr { transform: translateX(-4px); }
+
+    /* 页头巨字 / Page title */
+    .lab-head { padding: clamp(56px, 10vh, 110px) 0 clamp(40px, 7vh, 72px); }
+    .lab-title {
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 800;
+      font-size: clamp(58px, 11.5vw, 168px);
+      line-height: 0.9; letter-spacing: -0.02em; text-transform: uppercase;
+    }
+    .lab-title .serif {
+      font-family: var(--font-serif); font-style: italic; font-weight: 400;
+      text-transform: none; letter-spacing: 0;
+    }
+    .lab-sub { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px 36px; }
+
+    /* 演示舞台 / Demo stages */
+    .stage {
+      border-top: 1px solid var(--line);
+      padding: clamp(34px, 6vh, 56px) 0 clamp(44px, 8vh, 76px);
+    }
+    .stage-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: clamp(26px, 5vh, 48px);
+    }
+    .stage-name {
+      font-family: var(--font-hero); font-weight: 500;
+      font-size: clamp(17px, 2vw, 22px); letter-spacing: 0.04em;
+    }
+    .stage-name .no { color: var(--muted); font-size: 12px; letter-spacing: 0.3em; margin-right: 18px; }
+    .stage-src {
+      font-size: 10px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase;
+      color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+      padding: 7px 14px 6px; white-space: nowrap;
+    }
+    .stage-hint { margin-top: 22px; }
+    .demo { min-height: 190px; display: grid; place-items: center; text-align: center; }
+
+    /* 1 字重波 / Weight wave */
+    .wave-text {
+      font-family: var(--font-display);
+      font-size: clamp(42px, 7.4vw, 104px);
+      line-height: 1.05; letter-spacing: -0.03em; white-space: nowrap;
+      user-select: none;
+    }
+    .wave-text .ch { display: inline-block; white-space: pre; will-change: font-variation-settings, opacity; }
+
+    /* 2 逐字滚动 / Word roll */
+    .roll-line {
+      display: flex; align-items: baseline; gap: 0.28em;
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 110, 'wght' 650;
+      font-size: clamp(34px, 5.6vw, 76px); letter-spacing: -0.02em; white-space: nowrap;
+    }
+    .roll-lead { color: var(--muted); }
+    .roll-slot { position: relative; display: block; height: 1.22em; clip-path: inset(-0.25em -0.6em); text-align: left; }
+    .roll-word {
+      position: absolute; left: 0; top: 0; display: flex; white-space: pre;
+      font-family: var(--font-serif); font-style: italic; font-weight: 400;
+    }
+    .roll-ch {
+      display: inline-block; transform: translate3d(0, 115%, 0); opacity: 0;
+      transition: transform 720ms var(--ease-out-expo), opacity 520ms ease-out;
+    }
+    .roll-word.is-in .roll-ch { transform: translate3d(0, 0, 0); opacity: 1; }
+    .roll-word.is-out .roll-ch { transform: translate3d(0, -115%, 0); opacity: 0; }
+
+    /* 3 解码字效 / Scramble */
+    .scramble-text {
+      font-family: var(--font-hero); font-weight: 500;
+      font-size: clamp(30px, 5.4vw, 72px); letter-spacing: 0.14em;
+      text-transform: uppercase; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+
+    /* 4 滚动链接行 / Roll links */
+    .roll-links { width: 100%; border-top: 1px solid var(--line); text-align: left; }
+    .roll-row {
+      position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto;
+      align-items: center; column-gap: clamp(16px, 2.4vw, 36px);
+      height: 19vh; min-height: 112px; padding-inline: clamp(12px, 2vw, 28px);
+      border-bottom: 1px solid var(--line); overflow: clip; isolation: isolate;
+      color: var(--ink); transition: color 300ms ease-out 60ms;
+    }
+    .roll-row::before {
+      content: ''; position: absolute; inset: 0; z-index: 0;
+      background: linear-gradient(180deg, #ffffff 0%, var(--ink) 100%);
+      transform: translate3d(0, 101%, 0);
+      transition: transform 560ms var(--ease-out-expo);
+    }
+    .roll-row > * { position: relative; z-index: 1; }
+    .roll-row:hover { color: var(--navy); }
+    .roll-row:hover::before { transform: translate3d(0, 0, 0); }
+    .roll-meta { font-size: 11px; letter-spacing: 0.32em; color: var(--muted); transition: color 300ms ease-out; }
+    .roll-row:hover .roll-meta { color: rgba(4, 16, 46, 0.68); }
+    .roll-mask { display: inline-block; overflow: hidden; font-size: clamp(48px, 7vw, 96px); height: 0.94em; min-width: 0; }
+    .roll-track { display: flex; flex-direction: column; transition: transform 560ms var(--ease-out-expo); will-change: transform; }
+    .roll-row:hover .roll-track { transform: translate3d(0, -50%, 0); }
+    .roll-label {
+      display: block; font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 800;
+      font-size: 1em; line-height: 0.94; letter-spacing: -0.02em; text-transform: uppercase;
+    }
+    .roll-arrow { width: clamp(26px, 2.6vw, 40px); height: clamp(26px, 2.6vw, 40px); justify-self: end; transition: transform 300ms ease-out; }
+    .roll-row:hover .roll-arrow { transform: translate(6px, -6px) scale(1.06); }
+
+    /* 5 磁吸 + 边缘流光 / Magnetic + prism rim */
+    @property --rim-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    .magnet-zone { width: 100%; min-height: 240px; display: grid; place-items: center; }
+    .magnet-btn {
+      position: relative; appearance: none; cursor: pointer;
+      background: transparent; color: var(--ink);
+      border: 1px solid rgba(238, 243, 255, 0.34); border-radius: 999px;
+      padding: 20px 44px; font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+      letter-spacing: 0.3em; text-transform: uppercase; line-height: 1;
+      will-change: transform;
+      transition: background-color 300ms ease-out, color 300ms ease-out, transform 340ms var(--ease-out-expo);
+    }
+    .magnet-btn::before {
+      content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+      background: conic-gradient(from var(--rim-angle),
+        rgba(22, 71, 232, 0) 0deg, rgba(22, 71, 232, 0) 250deg,
+        rgba(80, 140, 255, 0.95) 305deg, rgba(255, 255, 255, 1) 330deg, rgba(22, 71, 232, 0) 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      animation: rimFlow 4.5s linear infinite; pointer-events: none;
+    }
+    .magnet-btn:hover { background: var(--ink); color: var(--navy); }
+    .magnet-btn:hover::before { animation-duration: 1.5s; }
+    @keyframes rimFlow { to { --rim-angle: 360deg; } }
+
+    /* 6 微光扫掠 / Shine sweep */
+    .shine-text {
+      font-family: var(--font-hero); font-weight: 700;
+      font-size: clamp(52px, 10vw, 150px); line-height: 0.9; letter-spacing: -0.03em;
+      text-transform: uppercase; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    .shine-text .ch {
+      display: inline-block;
+      background-image:
+        linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0) 58%),
+        linear-gradient(180deg, #ffffff 0%, #eef3ff 68%, #dae5ff 100%);
+      background-size: 260% 100%, 100% 100%;
+      background-position: 130% 0, 0 0;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .shine-text .ch.is-shining { animation: charShine 1500ms var(--ease-out-expo) both; }
+    @keyframes charShine {
+      from { background-position: 130% 0, 0 0; }
+      to { background-position: -30% 0, 0 0; }
+    }
+
+    /* 7 透镜段落 / Lens paragraph */
+    .lens-para {
+      position: relative;
+      width: min(760px, 100%); margin-inline: auto; margin-bottom: 30px; text-align: left;
+      font-size: clamp(19px, 2.4vw, 27px); line-height: 1.75; color: var(--ink);
+      user-select: none;
+    }
+    .lens-para .wd {
+      position: absolute; left: 0; top: 0; white-space: nowrap;
+      transform-origin: 0 50%;
+      will-change: transform, opacity;
+    }
+
+    /* 8 里程表数字 / Odometer */
+    .odometer { display: flex; gap: 0.06em; cursor: pointer; user-select: none; }
+    .odo-digit {
+      width: 0.62em; height: 1em; overflow: hidden;
+      font-family: var(--font-hero); font-weight: 500;
+      font-size: clamp(64px, 11vw, 160px); line-height: 1;
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid var(--line);
+    }
+    .odo-col { display: flex; flex-direction: column; transition: transform 1000ms var(--ease-out-expo); will-change: transform; }
+    .odo-col span { height: 1em; display: grid; place-items: center; }
+
+    /* 9 滚动速度形变 / Scroll velocity skew */
+    .skew-text {
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 800;
+      font-size: clamp(40px, 8vw, 118px); line-height: 0.95;
+      letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap;
+      will-change: transform;
+    }
+    .skew-text .serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; text-transform: none; }
+
+    .lab-foot {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 56px;
+      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .lab-foot a { color: var(--ink); text-decoration: none; }
+    .lab-foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+    @media (max-width: 600px) {
+      .eyebrow { font-size: 10px; letter-spacing: 0.24em; }
+      .roll-row { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 8px; padding-inline: 4px; }
+      .roll-mask { font-size: clamp(42px, 12vw, 56px); }
+      .demo { min-height: 150px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .roll-ch, .roll-track, .roll-row::before, .odo-col { transition: none; }
+      .magnet-btn::before, .shine-text .ch.is-shining { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="fx-grain" aria-hidden="true"></div>
+  <main>
+    <nav class="lab-nav">
+      <a class="lab-back" href="./"><span class="arr">←</span>&nbsp;DRIZZLE</a>
+      <span class="eyebrow">Motion Lab</span>
+    </nav>
+
+    <header class="lab-head">
+      <h1 class="lab-title">Motion <span class="serif">lab</span></h1>
+      <div class="lab-sub">
+        <span class="eyebrow">High-end animation, collected</span>
+        <span class="eyebrow">DesignBookmark · Scrolltide · GSAP · Motion</span>
+      </div>
+    </header>
+
+    <section class="stage" id="stage-wave">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">01</span>Weight Wave</h2>
+        <span class="stage-src">DesignBookmark</span>
+      </div>
+      <div class="demo"><p class="wave-text" id="wave-text" aria-label="Feel the weight"></p></div>
+      <p class="eyebrow stage-hint">Move across the line — weight follows your hand</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">02</span>Word Roll</h2>
+        <span class="stage-src">DesignBookmark</span>
+      </div>
+      <div class="demo">
+        <div class="roll-line"><span class="roll-lead">Built for</span><span class="roll-slot" id="roll-slot"></span></div>
+      </div>
+      <p class="eyebrow stage-hint">The last word rolls over, letter by letter</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">03</span>Scramble Text</h2>
+        <span class="stage-src">DesignBookmark · GSAP</span>
+      </div>
+      <div class="demo"><p class="scramble-text" id="scramble-text" title="Click to replay">RAIN, RENDERED.</p></div>
+      <p class="eyebrow stage-hint">Click the line to decode it again</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">04</span>Roll Links</h2>
+        <span class="stage-src">DesignBookmark</span>
+      </div>
+      <div class="roll-links">
+        <div class="roll-row">
+          <span class="roll-meta">01</span>
+          <span class="roll-mask"><span class="roll-track"><span class="roll-label">GitHub</span><span class="roll-label" aria-hidden="true">GitHub</span></span></span>
+          <svg class="roll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg>
+        </div>
+        <div class="roll-row">
+          <span class="roll-meta">02</span>
+          <span class="roll-mask"><span class="roll-track"><span class="roll-label">Elsewhere</span><span class="roll-label" aria-hidden="true">Elsewhere</span></span></span>
+          <svg class="roll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg>
+        </div>
+      </div>
+      <p class="eyebrow stage-hint">Hover a row — ink sweeps up, the label rolls</p>
+    </section>
+
+    <section class="stage" id="stage-magnet">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">05</span>Magnetic + Prism Rim</h2>
+        <span class="stage-src">DesignBookmark · Scrolltide</span>
+      </div>
+      <div class="magnet-zone" id="magnet-zone">
+        <button type="button" class="magnet-btn" id="magnet-btn">Pull me</button>
+      </div>
+      <p class="eyebrow stage-hint">The button leans toward your cursor, light runs its rim</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">06</span>Shine Sweep</h2>
+        <span class="stage-src">Scrolltide · Sateen</span>
+      </div>
+      <div class="demo"><p class="shine-text" id="shine-text" aria-label="DRIZZLE"></p></div>
+      <p class="eyebrow stage-hint">A band of light crosses the wordmark — click to replay</p>
+    </section>
+
+    <section class="stage" id="stage-lens">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">07</span>Lens Paragraph</h2>
+        <span class="stage-src">DesignBookmark</span>
+      </div>
+      <div class="demo">
+        <p class="lens-para" id="lens-para">Good interfaces are read the way people read a page: the eye lands on a word, takes in the few around it, and lets the rest go soft. Put a lens on that habit and the paragraph opens up wherever you look.</p>
+      </div>
+      <p class="eyebrow stage-hint">Move over the paragraph — words swell under the lens</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">08</span>Odometer</h2>
+        <span class="stage-src">DesignBookmark</span>
+      </div>
+      <div class="demo"><div class="odometer" id="odometer" title="Click to roll"></div></div>
+      <p class="eyebrow stage-hint">Digits roll like a counter — click for a new number</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">09</span>Scroll Velocity Skew</h2>
+        <span class="stage-src">GSAP · ScrollTrigger</span>
+      </div>
+      <div class="demo"><p class="skew-text" id="skew-text">Scroll <span class="serif">faster</span></p></div>
+      <p class="eyebrow stage-hint">Flick the page — type leans with your speed, then settles</p>
+    </section>
+
+    <footer class="lab-foot">
+      <span class="eyebrow">Techniques adapted from the libraries above</span>
+      <a class="eyebrow" href="./">← Back to DRIZZLE</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      /* 单 rAF 锁 60 帧，与主站一致 / Single 60fps-paced rAF, as on the main site */
+      const frameJobs = [];
+      const FRAME_MS = 1000 / 60;
+      let nextFrame = 0;
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (nextFrame && now < nextFrame - 1) return;
+        nextFrame = (!nextFrame || now - nextFrame > FRAME_MS) ? now + FRAME_MS : nextFrame + FRAME_MS;
+        frameJobs.forEach((job) => job(now));
+      }
+      if (!reducedMotion) requestAnimationFrame(tick);
+
+      /* 01 字重波 / Weight wave */
+      (function () {
+        const el = document.getElementById('wave-text');
+        const stage = document.getElementById('stage-wave');
+        if (!el) return;
+        const chars = [...'Feel the weight'].map((ch) => {
+          const c = document.createElement('span');
+          c.className = 'ch'; c.textContent = ch; c.setAttribute('aria-hidden', 'true');
+          el.appendChild(c);
+          return { el: c, w: 300 };
+        });
+        let focus = -0.2, focusTarget = -0.2, hover = false;
+        if (finePointer && stage) {
+          stage.addEventListener('pointermove', (e) => {
+            const r = el.getBoundingClientRect();
+            hover = true;
+            focusTarget = clamp((e.clientX - r.left) / Math.max(1, r.width), -0.2, 1.2);
+          }, { passive: true });
+          stage.addEventListener('pointerleave', () => { hover = false; });
+        }
+        if (reducedMotion) {
+          chars.forEach(({ el: c }) => { c.style.fontVariationSettings = "'wdth' 115, 'wght' 700"; });
+          return;
+        }
+        frameJobs.push((now) => {
+          if (!hover) {
+            const t = now * 0.001;
+            focusTarget = -0.08 + 1.16 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 5.2));
+          }
+          focus = lerp(focus, focusTarget, 0.12);
+          chars.forEach((c, i) => {
+            const centre = (i + 0.5) / chars.length;
+            const d = (centre - focus) / 0.14;
+            const swell = Math.exp(-d * d);
+            c.w = lerp(c.w, 300 + 600 * swell, 0.16);
+            const wdth = 100 + 25 * clamp((c.w - 300) / 600, 0, 1);
+            c.el.style.fontVariationSettings = `'wdth' ${wdth.toFixed(1)}, 'wght' ${c.w.toFixed(0)}`;
+            c.el.style.opacity = (0.45 + 0.55 * clamp((c.w - 300) / 600, 0, 1)).toFixed(3);
+          });
+        });
+      })();
+
+      /* 02 逐字滚动 / Word roll */
+      (function () {
+        const slot = document.getElementById('roll-slot');
+        if (!slot) return;
+        const words = ['designers', 'founders', 'makers', 'the rain'];
+        let idx = 0, current = null, slotW = 0, slotTarget = 0;
+        const make = (text) => {
+          const word = document.createElement('span');
+          word.className = 'roll-word';
+          [...text].forEach((ch, k) => {
+            const c = document.createElement('span');
+            c.className = 'roll-ch'; c.textContent = ch;
+            c.style.transitionDelay = (k * 26) + 'ms';
+            word.appendChild(c);
+          });
+          slot.appendChild(word);
+          return word;
+        };
+        const show = (i, first) => {
+          if (current) {
+            const old = current;
+            old.classList.remove('is-in'); old.classList.add('is-out');
+            setTimeout(() => old.remove(), 1100);
+          }
+          current = make(words[i]);
+          slotTarget = Math.ceil(current.getBoundingClientRect().width);
+          if (first) { slotW = slotTarget; slot.style.width = slotW + 'px'; current.classList.add('is-in'); }
+          else requestAnimationFrame(() => requestAnimationFrame(() => current && current.classList.add('is-in')));
+        };
+        show(0, true);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            if (current) { slotTarget = Math.ceil(current.getBoundingClientRect().width); }
+          });
+        }
+        if (reducedMotion) return;
+        /* 槽宽弹簧 / Slot width spring */
+        frameJobs.push(() => {
+          slotW = lerp(slotW, slotTarget, 0.14);
+          slot.style.width = slotW.toFixed(1) + 'px';
+        });
+        setInterval(() => {
+          if (document.hidden) return;
+          idx = (idx + 1) % words.length;
+          show(idx, false);
+        }, 2600);
+        slot.parentElement.addEventListener('click', () => {
+          idx = (idx + 1) % words.length;
+          show(idx, false);
+        });
+      })();
+
+      /* 03 解码字效 / Scramble */
+      (function () {
+        const el = document.getElementById('scramble-text');
+        if (!el) return;
+        const phrases = ['RAIN, RENDERED.', 'EVERY DROP, ON CUE', 'STILL FALLING', 'MOTION, COLLECTED'];
+        const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·—';
+        let idx = 0;
+        const scramble = (text) => {
+          if (reducedMotion) { el.textContent = text; return; }
+          const start = performance.now();
+          let last = 0;
+          const frame = (now) => {
+            if (now - last < 33) { requestAnimationFrame(frame); return; }
+            last = now;
+            const t = clamp((now - start) / 850, 0, 1);
+            const reveal = Math.floor(t * text.length);
+            let out = '';
+            for (let i = 0; i < text.length; i++) {
+              const ch = text[i];
+              out += (i < reveal || ch === ' ' || ch === ',' || ch === '.')
+                ? ch : glyphs[Math.floor(Math.random() * glyphs.length)];
+            }
+            el.textContent = out;
+            if (t < 1) requestAnimationFrame(frame); else el.textContent = text;
+          };
+          requestAnimationFrame(frame);
+        };
+        el.addEventListener('click', () => scramble(phrases[idx]));
+        if (!reducedMotion) {
+          setInterval(() => {
+            if (document.hidden) return;
+            idx = (idx + 1) % phrases.length;
+            scramble(phrases[idx]);
+          }, 3400);
+        }
+      })();
+
+      /* 05 磁吸按钮 / Magnetic button */
+      (function () {
+        const zone = document.getElementById('magnet-zone');
+        const btn = document.getElementById('magnet-btn');
+        if (!zone || !btn || !finePointer || reducedMotion) return;
+        zone.addEventListener('pointermove', (e) => {
+          const r = btn.getBoundingClientRect();
+          const dx = e.clientX - (r.left + r.width / 2);
+          const dy = e.clientY - (r.top + r.height / 2);
+          const dist = Math.hypot(dx, dy);
+          const pull = clamp(1 - dist / 420, 0, 1);
+          btn.style.transform = `translate3d(${(dx * 0.34 * pull).toFixed(1)}px, ${(dy * 0.44 * pull).toFixed(1)}px, 0)`;
+        }, { passive: true });
+        zone.addEventListener('pointerleave', () => { btn.style.transform = ''; });
+      })();
+
+      /* 06 微光扫掠 / Shine sweep */
+      (function () {
+        const el = document.getElementById('shine-text');
+        if (!el) return;
+        const chars = [...'DRIZZLE'].map((ch, i) => {
+          const c = document.createElement('span');
+          c.className = 'ch'; c.textContent = ch; c.setAttribute('aria-hidden', 'true');
+          c.style.animationDelay = (i * 90) + 'ms';
+          el.appendChild(c);
+          return c;
+        });
+        if (reducedMotion) return;
+        const shine = () => {
+          chars.forEach((c) => c.classList.add('is-shining'));
+          setTimeout(() => chars.forEach((c) => c.classList.remove('is-shining')), 2300);
+        };
+        el.addEventListener('click', shine);
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((en) => { if (en.isIntersecting) shine(); });
+        }, { threshold: 0.4 });
+        io.observe(el);
+        setInterval(() => { if (!document.hidden) shine(); }, 5200);
+      })();
+
+      /* 07 透镜段落 / Lens paragraph
+         按库原版思路：静止布局测一次，每帧以高斯透镜给词缩放，
+         整行按缩放后宽度重排并滑动使透镜点不动（dock 效果），行距随隆起张开。
+         Resting layout measured once; each frame words scale under a
+         gaussian lens, lines rebuild from scaled widths and slide so
+         the lens point stays put, lines part as they swell. */
+      (function () {
+        const para = document.getElementById('lens-para');
+        const stage = document.getElementById('stage-lens');
+        if (!para) return;
+        const words = para.textContent.trim().split(/\s+/).map((t) => {
+          const c = document.createElement('span');
+          c.className = 'wd'; c.textContent = t;
+          para.appendChild(c);
+          return { el: c, t, w: 0, rx: 0, ry: 0, line: 0, s: 1 };
+        });
+        /* 原始文本节点清掉，只留词 span / Drop the original text node */
+        Array.from(para.childNodes).forEach((n) => { if (n.nodeType === 3) n.remove(); });
+
+        const ctx = document.createElement('canvas').getContext('2d');
+        let lines = [], fs = 22, lh = 38, sp = 7, maxW = 0, ready = false;
+        function layout() {
+          const cs = getComputedStyle(para);
+          fs = parseFloat(cs.fontSize) || 22;
+          lh = fs * 1.75;
+          maxW = para.clientWidth;
+          if (!maxW) return;
+          ctx.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+          sp = ctx.measureText(' ').width;
+          words.forEach((w) => { w.w = ctx.measureText(w.t).width; });
+          lines = [];
+          let cur = [], cw = 0;
+          words.forEach((w) => {
+            const add = (cur.length ? sp : 0) + w.w;
+            if (cur.length && cw + add > maxW) { lines.push({ ws: cur, w: cw, ox: null }); cur = []; cw = 0; }
+            cw += (cur.length ? sp : 0) + w.w;
+            cur.push(w);
+          });
+          if (cur.length) lines.push({ ws: cur, w: cw, ox: null });
+          lines.forEach((ln, li) => {
+            ln.y = li * lh + lh / 2;
+            let x = 0;
+            ln.ws.forEach((w) => { w.line = li; w.rx = x; w.ry = ln.y; x += w.w + sp; });
+            ln.x1 = x - sp;
+          });
+          para.style.height = (lines.length * lh) + 'px';
+          ready = true;
+          if (reducedMotion) render(0, -9999, -9999);
+        }
+        function render(strength, lx, ly) {
+          if (!ready) return;
+          const MAG = 0.85, SX = 95, SY = 36;
+          words.forEach((w) => {
+            const dx = (w.rx + w.w / 2 - lx) / (SX + w.w * 0.35);
+            const dy = (w.ry - ly) / SY;
+            w.s = 1 + MAG * strength * Math.exp(-(dx * dx + dy * dy));
+          });
+          const grow = lines.map((ln) => Math.max(...ln.ws.map((w) => w.s)));
+          const ys = [];
+          let totalH = 0;
+          lines.forEach((ln, i) => {
+            const h = lh * (1 + (grow[i] - 1) * 0.75);
+            ys.push(totalH + h / 2);
+            totalH += h;
+          });
+          const restC = lines.length ? (lines[0].y + lines[lines.length - 1].y) / 2 : 0;
+          const shiftY = restC - totalH / 2;
+          lines.forEach((ln, li) => {
+            const at = [];
+            let x = 0;
+            ln.ws.forEach((w, j) => {
+              at.push(x);
+              x += w.w * w.s;
+              if (j < ln.ws.length - 1) x += sp * (w.s + ln.ws[j + 1].s) / 2;
+            });
+            const lineW = x;
+            /* 透镜 x 在重排行上的落点 / Where the lens x lands on the rebuilt line */
+            let mapped = 0;
+            const rx = clamp(lx, 0, ln.x1);
+            for (let j = 0; j < ln.ws.length; j++) {
+              const w = ln.ws[j];
+              if (rx <= w.rx + w.w) { mapped = at[j] + Math.max(0, rx - w.rx) * w.s; break; }
+              mapped = at[j] + w.w * w.s + (rx - (w.rx + w.w));
+            }
+            let ox = rx - mapped;
+            if (lineW <= maxW) ox = clamp(ox, 0, maxW - lineW);
+            else ox = (maxW - lineW) / 2;
+            ln.ox = ln.ox == null ? ox : lerp(ln.ox, ox, 0.14);
+            const yy = ys[li] + shiftY;
+            ln.ws.forEach((w, j) => {
+              w.el.style.transform =
+                `translate(${(ln.ox + at[j]).toFixed(1)}px, ${(yy - fs / 2).toFixed(1)}px) scale(${w.s.toFixed(3)})`;
+              w.el.style.opacity = (0.48 + 0.52 * Math.min(1, (w.s - 1) / MAG * 1.7)).toFixed(3);
+            });
+          });
+        }
+        layout();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(layout, 140);
+        }, { passive: true });
+        if (reducedMotion) return;
+
+        let lx = -9999, ly = -9999, tx = 0, ty = 0, hover = false, strength = 0;
+        if (finePointer && stage) {
+          stage.addEventListener('pointermove', (e) => {
+            const r = para.getBoundingClientRect();
+            hover = true;
+            tx = e.clientX - r.left; ty = e.clientY - r.top;
+            if (lx < -9000) { lx = tx; ly = ty; }
+          }, { passive: true });
+          stage.addEventListener('pointerleave', () => { hover = false; });
+        }
+        frameJobs.push((now) => {
+          const r = para.getBoundingClientRect();
+          if (r.bottom < -80 || r.top > window.innerHeight + 80) return;
+          if (!hover && lines.length) {
+            /* 无人指时透镜逐行读过去 / Idle: lens reads line by line */
+            const cycle = (now * 0.000045) % 1;
+            const li = Math.min(lines.length - 1, Math.floor(cycle * lines.length));
+            const k = (cycle * lines.length) % 1;
+            const ln = lines[li];
+            tx = ln.x1 * clamp(k / 0.82, 0, 1);
+            ty = ln.y;
+            if (lx < -9000) { lx = tx; ly = ty; }
+          }
+          lx = lerp(lx, tx, 0.085);
+          ly = lerp(ly, ty, 0.085);
+          strength = lerp(strength, 1, 0.04);
+          render(strength, lx, ly);
+        });
+      })();
+
+      /* 08 里程表 / Odometer */
+      (function () {
+        const el = document.getElementById('odometer');
+        if (!el) return;
+        const cols = [];
+        for (let i = 0; i < 4; i++) {
+          const digit = document.createElement('div');
+          digit.className = 'odo-digit';
+          const col = document.createElement('div');
+          col.className = 'odo-col';
+          col.style.transitionDelay = (i * 90) + 'ms';
+          for (let d = 0; d <= 9; d++) {
+            const s = document.createElement('span');
+            s.textContent = d;
+            col.appendChild(s);
+          }
+          digit.appendChild(col);
+          el.appendChild(digit);
+          cols.push(col);
+        }
+        const roll = (value) => {
+          const text = String(value).padStart(4, '0');
+          cols.forEach((col, i) => {
+            col.style.transform = `translateY(-${Number(text[i])}em)`;
+          });
+        };
+        roll(2026);
+        if (reducedMotion) return;
+        const randomRoll = () => roll(Math.floor(Math.random() * 10000));
+        el.addEventListener('click', randomRoll);
+        setInterval(() => { if (!document.hidden) randomRoll(); }, 3800);
+      })();
+
+      /* 09 滚动速度形变 / Scroll velocity skew */
+      (function () {
+        const el = document.getElementById('skew-text');
+        if (!el || reducedMotion) return;
+        let lastY = window.scrollY || 0;
+        let velocity = 0;
+        frameJobs.push(() => {
+          const y = window.scrollY || 0;
+          velocity = lerp(velocity, y - lastY, 0.35);
+          lastY = y;
+          const skew = clamp(velocity * -0.32, -11, 11);
+          const squash = 1 - Math.min(0.06, Math.abs(velocity) * 0.0016);
+          el.style.transform = `skewX(${skew.toFixed(2)}deg) scaleY(${squash.toFixed(3)})`;
+        });
+      })();
+    })();
+  </script>
+</body>
+</html>
