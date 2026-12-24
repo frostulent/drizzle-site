@@ -1367,6 +1367,14 @@
 
       /* 5. 初始化 Lenis、自定义光标与单 rAF 主循环 / Init Lenis, custom cursor, single rAF loop */
       function boot() {
+        /* 全部 JS 动画统一锁 60 帧：Anime.js 引擎默认 120fps，先降到 60，
+           入场/链接/页尾动画都走它；主循环在下方做帧 pacing。
+           Lock all JS animation to 60fps: Anime.js defaults to 120, set 60
+           before any animation starts; the main loop is paced below. */
+        if (window.anime && window.anime.engine) {
+          try { window.anime.engine.fps = 60; } catch (_) { /* 保持默认 / keep default */ }
+        }
+
         fitDisplayWordmark();
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(fitDisplayWordmark);
@@ -1511,14 +1519,32 @@
           return;
         }
 
-        /* 单一 rAF 主循环 + visibilitychange 暂停 / Single rAF loop with tab visibility pause */
+        /* 单一 rAF 主循环，锁 60 帧 + visibilitychange 暂停
+           Single rAF loop paced to 60fps, paused when tab hidden.
+           丝绸 shader、滚动场景、Lenis 平滑滚动、鼠标流场与自定义光标
+           都在这个循环里更新，高刷屏（90/120/144Hz）也只渲染 60 帧/秒，
+           动画速度与 60Hz 屏一致，shader 负载减半。排程用累加时刻而非
+           简单间隔判断，避免 90Hz 被误降到 45 帧；1ms 容差防 60Hz 抖动丢帧。
+           Silk shader, scroll scenes, Lenis, mouse flow and cursor all update
+           here, so high-refresh displays still render 60fps with identical
+           motion speed. Schedule accumulation avoids dropping 90Hz to 45fps;
+           1ms tolerance absorbs 60Hz jitter. */
+        const FRAME_MS = 1000 / 60;
         let rafId = 0;
         let lastTime = 0;
+        let nextFrameTime = 0;
         let elapsed = 16.8;
         let paused = document.hidden;
 
         function tick(now) {
           if (paused) return;
+          rafId = requestAnimationFrame(tick);
+          if (nextFrameTime && now < nextFrameTime - 1) return;
+          if (!nextFrameTime || now - nextFrameTime > FRAME_MS) {
+            nextFrameTime = now + FRAME_MS;
+          } else {
+            nextFrameTime += FRAME_MS;
+          }
           if (!lastTime) lastTime = now;
           const dt = Math.min(0.05, (now - lastTime) * 0.001);
           lastTime = now;
@@ -1552,8 +1578,6 @@
             cursorRing.style.transform = `translate3d(${cursorX.toFixed(2)}px, ${cursorY.toFixed(2)}px, 0)`;
             cursorDot.style.transform = `translate3d(${mouse.px.toFixed(2)}px, ${mouse.py.toFixed(2)}px, 0)`;
           }
-
-          rafId = requestAnimationFrame(tick);
         }
 
         document.addEventListener('visibilitychange', () => {
@@ -1563,6 +1587,7 @@
             rafId = 0;
           } else {
             lastTime = 0;
+            nextFrameTime = 0;
             rafId = requestAnimationFrame(tick);
           }
         });
