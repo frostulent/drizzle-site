@@ -377,6 +377,7 @@
     }
 
     .hero-title-wrap {
+      position: relative;
       width: 100%;
       display: flex;
       justify-content: center;
@@ -931,12 +932,12 @@
       border: 1px solid rgba(255, 255, 255, 0.24);
       background-color: rgba(8, 18, 48, 0.30);
       background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(120, 170, 255, 0.08));
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
+      backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
       box-shadow:
         0 12px 32px rgba(2, 4, 10, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.38),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
       color: var(--ink);
       font-family: var(--font-sans);
       font-size: 11px;
@@ -1018,40 +1019,53 @@
         color 300ms ease-out 60ms;
     }
 
-    /* 巨字玻璃底板：关时完全透明不占性能，开时淡入+微缩放
-       Glass slab behind the wordmark; invisible (and free) when off */
-    .hero-display::before {
+    /* 巨字玻璃底板挂在 title-wrap 上：穿越时跟巨字一起放大/位移/消失，
+       不再留在原地。关时完全透明不占性能，开时淡入。
+       Glass slab lives on the title wrap so the traverse zoom carries it
+       away with the wordmark instead of leaving it behind. Invisible when off.
+       材质仿 iOS Liquid Glass：更清透（低模糊+高饱和+提亮）、四边镜面高光、
+       一道随滚动滑动的斜射光带（--glass-sheen 由 JS 按滚动进度喂）。
+       iOS Liquid Glass material: clearer (low blur, high saturation,
+       brightened), specular rims on all edges, and a sheen band that
+       slides with scroll (--glass-sheen fed from JS). */
+    .hero-title-wrap::before {
       content: '';
       position: absolute;
-      inset: -6px 1vw -2px;
+      z-index: -1;
+      top: max(-54px, calc(-0.34 * var(--hero-fs)));
+      right: -1vw;
+      bottom: -10px;
+      left: -1vw;
       border-radius: clamp(24px, 3vw, 40px);
       border: 1px solid transparent;
       background-image:
-        radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 46%),
-        linear-gradient(115deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 38%, rgba(120, 170, 255, 0.09) 64%, rgba(255, 255, 255, 0.02));
+        radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0) 62%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 42%, rgba(120, 170, 255, 0.07) 78%, rgba(255, 255, 255, 0.03));
+      background-size: 120% 120%, 220% 220%, 100% 100%;
+      background-position: 0 0, var(--glass-sheen, 18%) 0, 0 0;
       opacity: 0;
-      transform: scale(0.985);
       pointer-events: none;
       transition:
         opacity 560ms ease-out,
-        transform 640ms var(--ease-out-expo),
         border-color 560ms ease-out,
         box-shadow 640ms ease-out,
         -webkit-backdrop-filter 560ms ease-out,
         backdrop-filter 560ms ease-out;
     }
 
-    html.glass-on .hero-display::before {
+    html.glass-on .hero-title-wrap::before {
       opacity: 1;
-      transform: scale(1);
-      border-color: rgba(255, 255, 255, 0.22);
-      -webkit-backdrop-filter: blur(16px) saturate(165%) brightness(1.07);
-      backdrop-filter: blur(16px) saturate(165%) brightness(1.07);
+      border-color: rgba(255, 255, 255, 0.34);
+      -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(1.12) contrast(1.05);
+      backdrop-filter: blur(12px) saturate(180%) brightness(1.12) contrast(1.05);
       box-shadow:
         0 30px 80px rgba(2, 4, 10, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.42),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.10),
-        inset 1px 0 0 rgba(255, 255, 255, 0.12);
+        inset 0 1px 0 rgba(255, 255, 255, 0.66),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.26),
+        inset 1px 0 0 rgba(255, 255, 255, 0.20),
+        inset -1px 0 0 rgba(255, 255, 255, 0.20),
+        inset 0 0 28px rgba(255, 255, 255, 0.06);
     }
 
     html.glass-on .hero-title-wrap {
@@ -1064,33 +1078,37 @@
     html.glass-on .char {
       background-image:
         linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 58%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(214, 230, 255, 0.74) 56%, rgba(148, 186, 255, 0.90) 100%);
-      -webkit-text-stroke: 0.75px rgba(255, 255, 255, 0.30);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(214, 230, 255, 0.60) 56%, rgba(148, 186, 255, 0.88) 100%);
+      -webkit-text-stroke: 0.5px rgba(255, 255, 255, 0.45);
     }
 
     /* 导航变玻璃胶囊 / Nav becomes a glass capsule */
     html.glass-on .hero-nav-inner {
       padding: 12px 18px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.34);
       border-radius: 999px;
-      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 45%, rgba(120, 170, 255, 0.08));
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      backdrop-filter: blur(14px) saturate(160%);
+      background-image:
+        linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.15) 50%, rgba(255, 255, 255, 0) 62%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.02) 45%, rgba(120, 170, 255, 0.08));
+      background-size: 220% 220%, 100% 100%;
+      background-position: var(--glass-sheen, 18%) 0, 0 0;
+      -webkit-backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
+      backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
       box-shadow:
         0 16px 40px rgba(2, 4, 10, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.38),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
     }
 
     /* SCROLL 眉题小玻璃签 / Glass chip on the scroll hint */
     html.glass-on .hero-scroll .eyebrow {
       padding: 8px 14px 8px 17px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.32);
       background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
-      -webkit-backdrop-filter: blur(12px) saturate(155%);
-      backdrop-filter: blur(12px) saturate(155%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      -webkit-backdrop-filter: blur(10px) saturate(170%) brightness(1.10);
+      backdrop-filter: blur(10px) saturate(170%) brightness(1.10);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
     }
 
     /* 穿越斜体句加玻璃辉光（不加底板，免得首屏留个空胶囊）
@@ -1110,32 +1128,39 @@
 
     html.glass-on .link-row {
       margin-block: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.32);
       border-radius: 26px;
       background-image:
-        radial-gradient(90% 140% at 8% 0%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 48%),
-        linear-gradient(115deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.025) 45%, rgba(120, 170, 255, 0.07));
-      -webkit-backdrop-filter: blur(15px) saturate(158%);
-      backdrop-filter: blur(15px) saturate(158%);
+        radial-gradient(90% 140% at 8% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 48%),
+        linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0) 62%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 45%, rgba(120, 170, 255, 0.07));
+      background-size: 120% 120%, 220% 220%, 100% 100%;
+      background-position: 0 0, var(--glass-sheen, 18%) 0, 0 0;
+      -webkit-backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
+      backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
       box-shadow:
         0 24px 60px rgba(2, 4, 10, 0.38),
-        inset 0 1px 0 rgba(255, 255, 255, 0.36),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+        inset 0 1px 0 rgba(255, 255, 255, 0.58),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
     }
 
     /* 页尾栏变玻璃胶囊，回顶按钮同步玻璃化
        Footer bar becomes a glass capsule; back-to-top matches */
     html.glass-on .footer-bar {
       padding: 16px 20px;
-      border: 1px solid rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.32);
       border-radius: 999px;
-      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 45%, rgba(120, 170, 255, 0.08));
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      backdrop-filter: blur(14px) saturate(160%);
+      background-image:
+        linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.15) 50%, rgba(255, 255, 255, 0) 62%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 45%, rgba(120, 170, 255, 0.08));
+      background-size: 220% 220%, 100% 100%;
+      background-position: var(--glass-sheen, 18%) 0, 0 0;
+      -webkit-backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
+      backdrop-filter: blur(12px) saturate(175%) brightness(1.10);
       box-shadow:
         0 18px 44px rgba(2, 4, 10, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.36),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+        inset 0 1px 0 rgba(255, 255, 255, 0.58),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
     }
 
     html.glass-on .top-btn {
@@ -1143,7 +1168,7 @@
       border-color: rgba(255, 255, 255, 0.32);
       -webkit-backdrop-filter: blur(10px) saturate(150%);
       backdrop-filter: blur(10px) saturate(150%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
     }
 
     html.glass-on .top-btn:hover,
@@ -1169,16 +1194,16 @@
     /* 触摸设备降模糊半径保 60 帧（只影响玻璃模式，桌面不变）
        Coarse pointers get a smaller blur radius to hold 60fps in glass mode */
     @media (pointer: coarse) {
-      html.glass-on .hero-display::before {
-        -webkit-backdrop-filter: blur(10px) saturate(160%) brightness(1.07);
-        backdrop-filter: blur(10px) saturate(160%) brightness(1.07);
+      html.glass-on .hero-title-wrap::before {
+        -webkit-backdrop-filter: blur(8px) saturate(175%) brightness(1.12);
+        backdrop-filter: blur(8px) saturate(175%) brightness(1.12);
       }
 
       html.glass-on .hero-nav-inner,
       html.glass-on .link-row,
       html.glass-on .footer-bar {
-        -webkit-backdrop-filter: blur(10px) saturate(155%);
-        backdrop-filter: blur(10px) saturate(155%);
+        -webkit-backdrop-filter: blur(8px) saturate(170%) brightness(1.10);
+        backdrop-filter: blur(8px) saturate(170%) brightness(1.10);
       }
     }
 
@@ -1214,7 +1239,7 @@
     /* 不支持 backdrop-filter 的浏览器：加深底色保玻璃感
        No backdrop-filter support: deepen the tint so it still reads glassy */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      html.glass-on .hero-display::before,
+      html.glass-on .hero-title-wrap::before,
       html.glass-on .hero-nav-inner,
       html.glass-on .link-row,
       html.glass-on .footer-bar {
@@ -1267,7 +1292,7 @@
       .top-btn,
       .hero-nav-inner,
       .footer-bar,
-      .hero-display::before,
+      .hero-title-wrap::before,
       .glass-toggle,
       .glass-toggle-track,
       .glass-toggle-knob {
@@ -1942,6 +1967,12 @@
         const progressEl = document.getElementById('scroll-progress');
         if (progressEl) {
           progressEl.style.transform = `scaleX(${scrollState.scrollNorm.toFixed(4)})`;
+        }
+        /* 玻璃光带随滚动滑动（仿 iOS Liquid Glass 的光线游走），只在开玻璃时喂
+           Slide the glass sheen with scroll (iOS Liquid Glass light play),
+           only while glass mode is on */
+        if (root.classList.contains('glass-on')) {
+          root.style.setProperty('--glass-sheen', (scrollState.scrollNorm * 140 - 20).toFixed(1) + '%');
         }
         const footerMark = document.getElementById('footer-mark');
         if (footerMark) {
