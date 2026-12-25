@@ -302,6 +302,43 @@
       .roll-ch, .roll-track, .roll-row::before, .odo-col { transition: none; }
       .magnet-btn::before, .shine-text .ch.is-shining { animation: none; }
     }
+
+    /* 13 点击点虹膜转场 / Point-origin iris (web-animation-skill) */
+    .iris-panel { position: relative; height: 260px; border: 1px solid var(--line); overflow: hidden; cursor: pointer; }
+    .iris-scene { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+    .iris-scene .big { font-family: var(--font-display); font-variation-settings: 'wdth' 125, 'wght' 800;
+      font-size: clamp(44px, 8vw, 92px); letter-spacing: -0.01em; text-transform: uppercase; line-height: 0.95; }
+    .iris-scene .serif { font-family: var(--font-serif); font-style: italic; text-transform: none; font-weight: 400; }
+    .iris-a { background: radial-gradient(80% 90% at 20% 10%, rgba(22,71,232,.55), rgba(4,16,46,0) 60%), linear-gradient(160deg, #061a4d, #02040a); color: var(--ink); }
+    .iris-b { background: radial-gradient(90% 100% at 80% 90%, #eef3ff 0%, #b9ccff 55%, #8fb0ff 100%); color: #04102e;
+      clip-path: circle(0% at 50% 50%); }
+    .iris-cap { position: absolute; left: 18px; bottom: 14px; z-index: 2; pointer-events: none; }
+
+    /* 14 机场翻牌字 / Split-flap words (web-animation-skill) */
+    .flap-row { display: flex; gap: clamp(4px, 1vw, 8px); justify-content: center; perspective: 700px; }
+    .flap-cell { width: clamp(34px, 7.2vw, 58px); height: clamp(52px, 10vw, 82px); position: relative;
+      background: linear-gradient(180deg, #0a1738 0 49.6%, #050d24 50.4% 100%);
+      border: 1px solid var(--line); border-radius: 6px; display: grid; place-items: center; overflow: hidden; }
+    .flap-cell::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(2,4,10,.85); }
+    .flap-ch { font-family: var(--font-hero); font-weight: 700; font-size: clamp(26px, 5.4vw, 44px); color: var(--ink);
+      display: inline-block; transform-origin: 50% 50%; }
+    .flap-ch.flipping { animation: flapFlip 90ms linear; }
+    @keyframes flapFlip { 0% { transform: rotateX(0); } 49% { transform: rotateX(-88deg); } 51% { transform: rotateX(88deg); } 100% { transform: rotateX(0); } }
+
+    /* 15 铰链色卡扇 / Hinged swatch fan (web-animation-skill) */
+    .fan-wrap { position: relative; height: 300px; display: grid; place-items: end center; }
+    .fan-card { position: absolute; bottom: 26px; left: 50%; width: 132px; height: 196px; margin-left: -66px;
+      border: 1px solid rgba(238,243,255,.28); border-radius: 10px; transform-origin: 50% 92%;
+      transform: rotate(calc(var(--i) * 2.4deg)) translateY(6px);
+      transition: transform 720ms var(--ease-out-expo); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px; cursor: pointer; }
+    .fan-wrap.open .fan-card, .fan-wrap:hover .fan-card { transform: rotate(calc(var(--i) * 13deg)) translateY(calc(abs(var(--i)) * 7px)); }
+    .fan-card .fname { font-family: var(--font-hero); font-weight: 700; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+    .fan-card .fhex { font-size: 11px; letter-spacing: .14em; opacity: .75; }
+    @media (prefers-reduced-motion: reduce) {
+      .flap-ch.flipping { animation: none; }
+      .fan-card { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -452,6 +489,44 @@
         <span class="silk-cap">A pool of gold that sloshes after your pointer</span>
       </div>
       <p class="eyebrow stage-hint">Drag through the pool — the gold leans and settles</p>
+    </section>
+
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">13</span>Point-Origin Iris</h2>
+        <span class="stage-src">web-animation-skill</span>
+      </div>
+      <div class="iris-panel" id="iris-panel" role="button" tabindex="0" aria-label="Click to reveal the other scene">
+        <div class="iris-scene iris-a"><div><div class="big">Deep<br>Blue</div></div></div>
+        <div class="iris-scene iris-b" id="iris-b"><div><div class="big"><span class="serif">pale</span><br>Rain</div></div></div>
+        <span class="eyebrow iris-cap">Click anywhere — the circle grows from your finger</span>
+      </div>
+      <p class="eyebrow stage-hint">A transition that remembers where you touched</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">14</span>Split-Flap Words</h2>
+        <span class="stage-src">web-animation-skill · GSAP</span>
+      </div>
+      <div class="demo"><div class="flap-row" id="flap-row" aria-label="Split flap word display"></div></div>
+      <p class="eyebrow stage-hint">Airport board mechanics — every letter flips home</p>
+    </section>
+
+    <section class="stage">
+      <div class="stage-head">
+        <h2 class="stage-name"><span class="no">15</span>Hinged Swatch Fan</h2>
+        <span class="stage-src">web-animation-skill · Anime.js</span>
+      </div>
+      <div class="fan-wrap" id="fan-wrap" role="button" tabindex="0" aria-label="Open the colour fan">
+        <div class="fan-card" style="--i:-2;background:linear-gradient(165deg,#1647e8,#0a2a8f);color:#eef3ff"><span class="fname">Electric</span><span class="fhex">#1647E8</span></div>
+        <div class="fan-card" style="--i:-1;background:linear-gradient(165deg,#0a2a8f,#04102e);color:#eef3ff"><span class="fname">Blue</span><span class="fhex">#0A2A8F</span></div>
+        <div class="fan-card" style="--i:0;background:linear-gradient(165deg,#04102e,#02040a);color:#eef3ff"><span class="fname">Navy</span><span class="fhex">#04102E</span></div>
+        <div class="fan-card" style="--i:1;background:linear-gradient(165deg,#8fb0ff,#4d74e8);color:#04102e"><span class="fname">Mist</span><span class="fhex">#8FB0FF</span></div>
+        <div class="fan-card" style="--i:2;background:linear-gradient(165deg,#eef3ff,#b9ccff);color:#04102e"><span class="fname">Ink</span><span class="fhex">#EEF3FF</span></div>
+      </div>
+      <p class="eyebrow stage-hint">Hover or tap — five blues fan from one hinge</p>
     </section>
 
     <footer class="lab-foot">
@@ -1061,6 +1136,74 @@
         makePanel('panel-gold', 'canvas-gold', GOLD, 'gold');
       })();
 
+
+      /* 13 点击点虹膜 / Point-origin iris */
+      (function () {
+        const panel = document.getElementById('iris-panel');
+        const b = document.getElementById('iris-b');
+        if (!panel || !b) return;
+        let open = false, busy = false;
+        function toggle(x, y) {
+          if (busy) return; busy = true; open = !open;
+          const r = panel.getBoundingClientRect();
+          const px = ((x - r.left) / r.width * 100).toFixed(1);
+          const py = ((y - r.top) / r.height * 100).toFixed(1);
+          const from = `circle(${open ? 0 : 150}% at ${px}% ${py}%)`;
+          const to = `circle(${open ? 150 : 0}% at ${px}% ${py}%)`;
+          if (reducedMotion) { b.style.clipPath = to; busy = false; return; }
+          const anim = b.animate([{ clipPath: from }, { clipPath: to }],
+            { duration: 900, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+          anim.onfinish = () => { b.style.clipPath = to; anim.cancel(); busy = false; };
+        }
+        panel.addEventListener('click', (e) => toggle(e.clientX, e.clientY));
+        panel.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault();
+            const r = panel.getBoundingClientRect(); toggle(r.left + r.width / 2, r.top + r.height / 2); }
+        });
+      })();
+
+      /* 14 翻牌字 / Split-flap words */
+      (function () {
+        const row = document.getElementById('flap-row');
+        if (!row) return;
+        const words = ['DRIZZLE', 'MOTION ', 'SILK   ', 'RAIN   ', 'LAB    '];
+        const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const cells = [];
+        for (let i = 0; i < 7; i++) {
+          const cell = document.createElement('div'); cell.className = 'flap-cell';
+          const ch = document.createElement('span'); ch.className = 'flap-ch'; ch.textContent = '·';
+          cell.appendChild(ch); row.appendChild(cell); cells.push(ch);
+        }
+        if (reducedMotion) { words[0].split('').forEach((c, i) => cells[i].textContent = c); return; }
+        let wi = 0, timer = null, visible = false;
+        function show(word) {
+          word.split('').forEach((target, i) => {
+            const el = cells[i]; let steps = 6 + i * 3 + Math.floor(Math.random() * 5);
+            const iv = setInterval(() => {
+              el.classList.remove('flipping'); void el.offsetWidth; el.classList.add('flipping');
+              if (--steps <= 0) { el.textContent = target === ' ' ? '·' : target; clearInterval(iv); }
+              else el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+            }, 92);
+          });
+        }
+        function cycle() { show(words[wi % words.length]); wi++; }
+        new IntersectionObserver((es) => {
+          es.forEach((e) => {
+            if (e.isIntersecting && !visible) { visible = true; cycle(); timer = setInterval(cycle, 3400); }
+            if (!e.isIntersecting && visible) { visible = false; clearInterval(timer); }
+          });
+        }, { threshold: 0.35 }).observe(row);
+      })();
+
+      /* 15 铰链色卡扇 / Hinged swatch fan */
+      (function () {
+        const wrap = document.getElementById('fan-wrap');
+        if (!wrap) return;
+        wrap.addEventListener('click', () => wrap.classList.toggle('open'));
+        wrap.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wrap.classList.toggle('open'); }
+        });
+      })();
     })();
   </script>
 </body>
