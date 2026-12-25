@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#02040a">
   <title>DRIZZLE — RAIN, RENDERED.</title>
+  <script>
+    /* 玻璃模式记忆：上次开着就首帧直接玻璃，避免闪一下原版
+       Remember glass mode so a returning visit starts in glass, no flash */
+    try {
+      if (localStorage.getItem('drizzle-glass') === '1') {
+        document.documentElement.classList.add('glass-on');
+      }
+    } catch (e) { /* 隐私模式下 localStorage 可能不可用 / may be unavailable */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Space+Grotesk:wght@300..700&display=swap">
@@ -900,6 +909,319 @@
       }
     }
 
+    /* 玻璃开关（右下角常驻，本身就是一块小玻璃当预告）
+       Glass toggle (fixed bottom-right; the switch itself is a glass chip).
+       手法来源：凛库清单里的 Liquid Glass 设计系统（折射边高光+内阴影）、
+       Aceternity/React Bits 的玻璃卡（backdrop blur+saturate）、affectUI 的
+       细边框+柔阴影；本站是原生单文件，只借手法用纯 CSS 适配，不引 React。
+       After Liquid Glass / Aceternity / React Bits / affectUI from the
+       owner's library list, adapted in vanilla CSS (no React on this site).
+       默认关 = 原版一像素不动；开了才给导航/巨字底板/链接行/页尾上玻璃。
+       Off (default) leaves the original untouched; on adds glass surfaces. */
+    .glass-toggle {
+      position: fixed;
+      right: max(var(--pad-x), env(safe-area-inset-right));
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background-color: rgba(8, 18, 48, 0.30);
+      background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(120, 170, 255, 0.08));
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow:
+        0 12px 32px rgba(2, 4, 10, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 320ms var(--ease-out-expo), border-color 300ms ease-out, box-shadow 300ms ease-out;
+    }
+
+    .glass-toggle:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .glass-toggle:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 4px;
+    }
+
+    /* 页尾栏进入视口时开关上移，避开右下角的回顶按钮
+       Lift above the footer bar so it never covers Back to top */
+    .glass-toggle.is-lifted {
+      transform: translateY(-84px);
+    }
+
+    .glass-toggle.is-lifted:hover {
+      transform: translateY(-85px);
+    }
+
+    .glass-toggle-track {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background-color: rgba(238, 243, 255, 0.12);
+      box-shadow: inset 0 1px 3px rgba(2, 4, 10, 0.35);
+      transition: background-color 360ms ease-out, border-color 360ms ease-out;
+    }
+
+    .glass-toggle-knob {
+      position: absolute;
+      top: 50%;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(205, 225, 255, 0.75));
+      box-shadow:
+        0 2px 8px rgba(2, 4, 10, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transform: translate3d(0, -50%, 0);
+      transition: transform 420ms var(--ease-out-expo);
+    }
+
+    html.glass-on .glass-toggle-track {
+      background-color: rgba(22, 71, 232, 0.72);
+      border-color: rgba(160, 195, 255, 0.65);
+    }
+
+    html.glass-on .glass-toggle-knob {
+      transform: translate3d(18px, -50%, 0);
+    }
+
+    /* 玻璃面通用过渡（只过渡材质，不碰 JS 驱动的 transform/opacity）
+       Material transitions only; never fight JS-driven transform/opacity */
+    .hero-nav-inner,
+    .link-row,
+    .footer-bar {
+      transition:
+        padding 520ms var(--ease-out-expo),
+        margin 520ms var(--ease-out-expo),
+        background-color 420ms ease-out,
+        border-color 420ms ease-out,
+        box-shadow 520ms ease-out,
+        -webkit-backdrop-filter 520ms ease-out,
+        backdrop-filter 520ms ease-out,
+        color 300ms ease-out 60ms;
+    }
+
+    /* 巨字玻璃底板：关时完全透明不占性能，开时淡入+微缩放
+       Glass slab behind the wordmark; invisible (and free) when off */
+    .hero-display::before {
+      content: '';
+      position: absolute;
+      inset: -6px 1vw -2px;
+      border-radius: clamp(24px, 3vw, 40px);
+      border: 1px solid transparent;
+      background-image:
+        radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(115deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 38%, rgba(120, 170, 255, 0.09) 64%, rgba(255, 255, 255, 0.02));
+      opacity: 0;
+      transform: scale(0.985);
+      pointer-events: none;
+      transition:
+        opacity 560ms ease-out,
+        transform 640ms var(--ease-out-expo),
+        border-color 560ms ease-out,
+        box-shadow 640ms ease-out,
+        -webkit-backdrop-filter 560ms ease-out,
+        backdrop-filter 560ms ease-out;
+    }
+
+    html.glass-on .hero-display::before {
+      opacity: 1;
+      transform: scale(1);
+      border-color: rgba(255, 255, 255, 0.22);
+      -webkit-backdrop-filter: blur(16px) saturate(165%) brightness(1.07);
+      backdrop-filter: blur(16px) saturate(165%) brightness(1.07);
+      box-shadow:
+        0 30px 80px rgba(2, 4, 10, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+        inset 1px 0 0 rgba(255, 255, 255, 0.12);
+    }
+
+    html.glass-on .hero-title-wrap {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 玻璃字：半透蓝白渐变+描边，丝绸从字面透出来
+       Glass letters: translucent blue-white gradient with a rim stroke */
+    html.glass-on .char {
+      background-image:
+        linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(214, 230, 255, 0.74) 56%, rgba(148, 186, 255, 0.90) 100%);
+      -webkit-text-stroke: 0.75px rgba(255, 255, 255, 0.30);
+    }
+
+    /* 导航变玻璃胶囊 / Nav becomes a glass capsule */
+    html.glass-on .hero-nav-inner {
+      padding: 12px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 45%, rgba(120, 170, 255, 0.08));
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow:
+        0 16px 40px rgba(2, 4, 10, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* SCROLL 眉题小玻璃签 / Glass chip on the scroll hint */
+    html.glass-on .hero-scroll .eyebrow {
+      padding: 8px 14px 8px 17px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+      -webkit-backdrop-filter: blur(12px) saturate(155%);
+      backdrop-filter: blur(12px) saturate(155%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    /* 穿越斜体句加玻璃辉光（不加底板，免得首屏留个空胶囊）
+       Traverse phrase gets a glassy glow, no slab (avoids an empty pill) */
+    html.glass-on .traverse-phrase {
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.35),
+        0 6px 30px rgba(80, 140, 255, 0.55),
+        0 2px 18px rgba(2, 4, 10, 0.55);
+    }
+
+    /* 链接行变玻璃卡（悬停白扫入保留，圆角裁切）
+       Link rows become glass cards; the white hover sweep stays */
+    html.glass-on .links-list {
+      border-top-color: transparent;
+    }
+
+    html.glass-on .link-row {
+      margin-block: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      border-radius: 26px;
+      background-image:
+        radial-gradient(90% 140% at 8% 0%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 48%),
+        linear-gradient(115deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.025) 45%, rgba(120, 170, 255, 0.07));
+      -webkit-backdrop-filter: blur(15px) saturate(158%);
+      backdrop-filter: blur(15px) saturate(158%);
+      box-shadow:
+        0 24px 60px rgba(2, 4, 10, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* 页尾栏变玻璃胶囊，回顶按钮同步玻璃化
+       Footer bar becomes a glass capsule; back-to-top matches */
+    html.glass-on .footer-bar {
+      padding: 16px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      border-radius: 999px;
+      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 45%, rgba(120, 170, 255, 0.08));
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow:
+        0 18px 44px rgba(2, 4, 10, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    html.glass-on .top-btn {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.32);
+      -webkit-backdrop-filter: blur(10px) saturate(150%);
+      backdrop-filter: blur(10px) saturate(150%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    html.glass-on .top-btn:hover,
+    html.glass-on .top-btn:focus-visible {
+      background-color: var(--ink);
+    }
+
+    /* 光标环玻璃化，链接态仍实心白（特异性压过玻璃态）
+       Glass cursor ring; link state stays solid white */
+    html.glass-on .cursor-ring {
+      background-color: rgba(255, 255, 255, 0.07);
+      -webkit-backdrop-filter: blur(3px) saturate(150%);
+      backdrop-filter: blur(3px) saturate(150%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    html.glass-on .cursor-ring.is-link {
+      background-color: var(--ink);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    /* 触摸设备降模糊半径保 60 帧（只影响玻璃模式，桌面不变）
+       Coarse pointers get a smaller blur radius to hold 60fps in glass mode */
+    @media (pointer: coarse) {
+      html.glass-on .hero-display::before {
+        -webkit-backdrop-filter: blur(10px) saturate(160%) brightness(1.07);
+        backdrop-filter: blur(10px) saturate(160%) brightness(1.07);
+      }
+
+      html.glass-on .hero-nav-inner,
+      html.glass-on .link-row,
+      html.glass-on .footer-bar {
+        -webkit-backdrop-filter: blur(10px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(155%);
+      }
+    }
+
+    /* 手机端页尾栏纵排，胶囊改圆角卡；开关避开底部安全区
+       Mobile footer stacks, so the capsule becomes a rounded card */
+    @media (max-width: 600px) {
+      html.glass-on .footer-bar {
+        border-radius: 26px;
+        padding: 18px;
+      }
+
+      html.glass-on .hero-nav-inner {
+        padding: 10px 14px;
+      }
+
+      /* 手机玻璃胶囊放不下眉题，藏掉防折行（原版关态不动）
+         Hide the eyebrow in the mobile glass capsule to avoid wrapping */
+      html.glass-on .hero-nav .eyebrow {
+        display: none;
+      }
+
+      html.glass-on .nav-brand,
+      html.glass-on .nav-lab {
+        white-space: nowrap;
+      }
+
+      .glass-toggle {
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        padding: 9px 10px 9px 14px;
+      }
+    }
+
+    /* 不支持 backdrop-filter 的浏览器：加深底色保玻璃感
+       No backdrop-filter support: deepen the tint so it still reads glassy */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      html.glass-on .hero-display::before,
+      html.glass-on .hero-nav-inner,
+      html.glass-on .link-row,
+      html.glass-on .footer-bar {
+        background-color: rgba(16, 38, 96, 0.55);
+      }
+    }
+
     /* 动效减弱模式：各幕静态终态、零动画 / Reduced motion: static final states */
     @media (prefers-reduced-motion: reduce) {
       .stage-pin {
@@ -942,7 +1264,13 @@
       .link-label-track,
       .link-meta,
       .link-arrow,
-      .top-btn {
+      .top-btn,
+      .hero-nav-inner,
+      .footer-bar,
+      .hero-display::before,
+      .glass-toggle,
+      .glass-toggle-track,
+      .glass-toggle-knob {
         transition: none;
       }
 
@@ -976,6 +1304,12 @@
     </svg>
   </div>
   <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+
+  <!-- 玻璃模式开关 / Glass mode toggle -->
+  <button type="button" class="glass-toggle" id="glass-toggle" role="switch" aria-checked="false" aria-label="Glass effect">
+    <span class="glass-toggle-label">GLASS</span>
+    <span class="glass-toggle-track" aria-hidden="true"><span class="glass-toggle-knob"></span></span>
+  </button>
 
   <main>
     <!-- 幕1 + 幕2：首屏与穿越粘性段 / Act 1 Hero + Act 2 Traverse -->
@@ -1097,6 +1431,32 @@
       const backToTopBtn = document.getElementById('back-to-top');
       const cursorRing = document.getElementById('cursor-ring');
       const cursorDot = document.getElementById('cursor-dot');
+      const glassToggle = document.getElementById('glass-toggle');
+
+      /* 玻璃开关：切换 html.glass-on 并记住选择（首帧恢复在 head 内联脚本）
+         Glass toggle: flips html.glass-on and remembers it (restored in head) */
+      function syncGlassToggle() {
+        if (glassToggle) {
+          glassToggle.setAttribute('aria-checked', String(root.classList.contains('glass-on')));
+        }
+      }
+      if (glassToggle) {
+        glassToggle.addEventListener('click', () => {
+          const on = root.classList.toggle('glass-on');
+          syncGlassToggle();
+          try { localStorage.setItem('drizzle-glass', on ? '1' : '0'); } catch (e) { /* 忽略 / ignore */ }
+        });
+        syncGlassToggle();
+
+        /* 页尾栏可见时把开关抬起来，不挡回顶按钮
+           Lift the toggle while the footer bar is on screen */
+        const footerBar = document.querySelector('.footer-bar');
+        if (footerBar && 'IntersectionObserver' in window) {
+          new IntersectionObserver((entries) => {
+            glassToggle.classList.toggle('is-lifted', entries[0].isIntersecting);
+          }, { threshold: 0.35 }).observe(footerBar);
+        }
+      }
 
       const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
       const lerp = (a, b, t) => a + (b - a) * t;
