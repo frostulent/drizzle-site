@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#02040a">
+  <title>MOTION 4 · SHOWCASE — DRIZZLE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Space+Grotesk:wght@300..700&display=swap">
+  <style>
+    /* 设计令牌与主站一致，补充渐变点缀色 / Core tokens matching main site plus gradient accents */
+    :root {
+      --void: #02040a;
+      --navy: #04102e;
+      --blue: #0a2a8f;
+      --electric: #1647e8;
+      --cyan: #38e0ff;
+      --violet: #b99cff;
+      --ink: #eef3ff;
+      --muted: rgba(238, 243, 255, 0.55);
+      --line: rgba(238, 243, 255, 0.16);
+      --pad-x: clamp(20px, 4vw, 64px);
+      --font-hero: 'Space Grotesk', system-ui, sans-serif;
+      --font-display: 'Archivo', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--void);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+    }
+    html::-webkit-scrollbar { display: none; }
+    ::selection { background: var(--ink); color: var(--void); }
+
+    body {
+      min-height: 100vh;
+      overflow-x: clip;
+      position: relative;
+      background: var(--void);
+      color: var(--ink);
+    }
+
+    /* 克制的深蓝氛围底光，保持首屏纯净深底 / Restrained deep-blue atmosphere keeping hero pure dark */
+    .fx-aura {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 42% at 50% 8%, rgba(22, 71, 232, 0.11) 0%, rgba(2, 4, 10, 0) 68%),
+        radial-gradient(65% 48% at 92% 72%, rgba(10, 42, 143, 0.16) 0%, rgba(2, 4, 10, 0) 64%),
+        radial-gradient(55% 40% at 8% 88%, rgba(56, 224, 255, 0.05) 0%, rgba(2, 4, 10, 0) 62%);
+    }
+
+    /* 胶片颗粒叠层 / Film grain overlay */
+    .fx-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 240px 240px;
+    }
+
+    main { position: relative; z-index: 10; }
+    .wrap { padding-inline: var(--pad-x); max-width: 1480px; margin-inline: auto; }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* 顶栏与分房间签 / Top navigation and room tabs */
+    .lab-nav {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: clamp(20px, 2.8vh, 32px) 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .lab-back {
+      font-family: var(--font-hero);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .lab-back .arr { display: inline-block; transition: transform 300ms var(--ease-out-expo); }
+    .lab-back:hover .arr { transform: translateX(-4px); }
+    .lab-nav-link { color: var(--muted); text-decoration: none; transition: color 250ms ease-out; }
+    .lab-nav-link:hover { color: var(--ink); }
+
+    .lab-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 20px 0 4px;
+    }
+    .lab-tab {
+      font-family: var(--font-hero);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 16px;
+      transition: color 300ms var(--ease-out-expo), border-color 300ms var(--ease-out-expo), background 300ms var(--ease-out-expo);
+    }
+    .lab-tab:hover { color: var(--ink); border-color: rgba(238, 243, 255, 0.45); }
+    .lab-tab.active { color: var(--void); background: var(--ink); border-color: var(--ink); }
+
+    /* =====================================================================
+       展品 1：首屏纯深底巨字标题 / Exhibit 1: Dark Hero Headline
+       ===================================================================== */
+    .m4-hero {
+      padding: clamp(56px, 11vh, 128px) 0 clamp(48px, 8vh, 88px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      margin-bottom: clamp(18px, 2.8vh, 28px);
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 850;
+      font-size: clamp(38px, 10.2vw, 148px);
+      line-height: 0.94;
+      letter-spacing: -0.025em;
+      text-transform: uppercase;
+      color: var(--ink);
+      max-width: 100%;
+    }
+
+    .hero-line {
+      display: block;
+      white-space: nowrap;
+    }
+
+    /* 中间斜体衬线词 / Middle italic serif word */
+    .hero-serif {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-variation-settings: normal;
+      text-transform: none;
+      letter-spacing: 0.005em;
+      font-size: 1.07em;
+      padding-inline: 0.04em;
+    }
+
+    /* 末词蓝→青→淡紫渐变字 + 模糊副本柔光晕 / Gradient word with blurred glow duplicate */
+    .hero-grad {
+      position: relative;
+      display: inline-block;
+      isolation: isolate;
+      background: linear-gradient(100deg, #3b7bff 0%, var(--cyan) 50%, #c4a8ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      padding-inline: 0.02em;
+    }
+    .hero-grad::before {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(100deg, #3b7bff 0%, var(--cyan) 50%, #c4a8ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      filter: blur(22px);
+      opacity: 0.65;
+      pointer-events: none;
+      user-select: none;
+    }
+    .hero-grad::after {
+      content: '';
+      position: absolute;
+      inset: 12% -10%;
+      z-index: -2;
+      background: radial-gradient(ellipse at center, rgba(56, 224, 255, 0.28) 0%, rgba(185, 156, 255, 0.16) 45%, rgba(2, 4, 10, 0) 72%);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    .hero-sub {
+      margin-top: clamp(22px, 3.2vh, 34px);
+      max-width: 560px;
+      font-size: clamp(14px, 1.45vw, 17px);
+      line-height: 1.65;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .hero-actions {
+      margin-top: clamp(26px, 3.6vh, 38px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* 双胶囊按钮 / Dual pill CTAs */
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 13px 26px;
+      font-family: var(--font-hero);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 260ms var(--ease-out-expo), border-color 260ms var(--ease-out-expo), color 260ms var(--ease-out-expo), box-shadow 260ms var(--ease-out-expo);
+    }
+    .pill-btn-primary {
+      background: var(--ink);
+      color: var(--void);
+      box-shadow: 0 0 28px rgba(56, 224, 255, 0.16);
+    }
+    .pill-btn-primary:hover {
+      background: #ffffff;
+      box-shadow: 0 0 34px rgba(56, 224, 255, 0.3);
+    }
+    .pill-btn-ghost {
+      background: rgba(6, 14, 36, 0.56);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .pill-btn-ghost:hover {
+      background: rgba(22, 71, 232, 0.22);
+      border-color: rgba(238, 243, 255, 0.38);
+    }
+
+    /* 首屏逐行入场：fade-up 14px，0.6s，ease-out-expo，每步延迟 100ms / Hero staggered entrance */
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translate3d(0, 14px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .hero-anim {
+      animation: heroFadeUp 0.6s var(--ease-out-expo) both;
+      animation-delay: var(--delay, 0ms);
+    }
+
+    /* 通用展品分区 / Shared stage container */
+    .stage {
+      border-top: 1px solid var(--line);
+      padding: clamp(44px, 7vh, 76px) 0;
+    }
+    .stage-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: clamp(24px, 4vh, 38px);
+    }
+    .stage-name {
+      font-family: var(--font-hero);
+      font-weight: 500;
+      font-size: clamp(18px, 2.2vw, 24px);
+      letter-spacing: 0.03em;
+    }
+    .stage-name .no {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      margin-right: 16px;
+    }
+    .stage-tag {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 14px 6px;
+      white-space: nowrap;
+    }
+    .stage-hint {
+      margin-top: 18px;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       展品 4：胶囊筛选条（滑块过渡 300ms） / Exhibit 4: Sliding Pill Filter
+       ===================================================================== */
+    .wall-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: clamp(22px, 3.2vh, 30px);
+    }
+    .pill-bar {
+      position: relative;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(6, 14, 36, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      max-width: 100%;
+    }
+    .pill-slider {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(22, 71, 232, 0.92), rgba(56, 224, 255, 0.62));
+      box-shadow: 0 0 18px rgba(22, 71, 232, 0.38);
+      pointer-events: none;
+      will-change: transform, width, height;
+      transition:
+        transform 300ms var(--ease-out-expo),
+        width 300ms var(--ease-out-expo),
+        height 300ms var(--ease-out-expo);
+    }
+    .pill-btn-filter {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-family: var(--font-hero);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 240ms ease-out;
+    }
+    .pill-btn-filter:hover { color: var(--ink); }
+    .pill-btn-filter.is-active { color: #ffffff; }
+    .wall-count {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       展品 2 & 5：16:10 动态卡墙与悬停角标 / Exhibit 2 & 5: Card Wall & Hover Badge
+       ===================================================================== */
+    .wall-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(14px, 1.8vw, 22px);
+      transition: opacity 150ms ease-out;
+    }
+    .wall-grid.is-fading { opacity: 0; }
+    @media (min-width: 640px) {
+      .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1080px) {
+      .wall-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .motion-card {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      border: 1px solid rgba(238, 243, 255, 0.13);
+      background: #040919;
+      overflow: hidden;
+      isolation: isolate;
+      /* 悬停不放大不倾斜 / Strictly no scale or tilt on hover */
+    }
+    .motion-card.is-hidden { display: none; }
+    /* 离屏时暂停子元素所有 CSS 动画 / Pause all CSS animations when offscreen */
+    .motion-card.is-paused *,
+    .motion-card.is-paused *::before,
+    .motion-card.is-paused *::after {
+      animation-play-state: paused !important;
+    }
+    .motion-card canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 展品 5：悬停仅右上角淡入深色半透明胶囊（200ms ease-out） / Hover-reveal badge */
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      padding: 6px 12px 5px;
+      border-radius: 999px;
+      background: rgba(2, 4, 10, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(238, 243, 255, 0.2);
+      font-family: var(--font-hero);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease-out;
+    }
+    .motion-card:hover .card-badge,
+    .motion-card:focus-visible .card-badge { opacity: 1; }
+
+    /* 卡片左下微标 / Subtle bottom-left label */
+    .card-cap {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 4;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(238, 243, 255, 0.56);
+      text-shadow: 0 1px 10px rgba(2, 4, 10, 0.9);
+      pointer-events: none;
+    }
+
+    /* 卡片 1：逐字散开重组 / Card 1: Kinetic Scatter (CSS) */
+    .demo-scatter {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(65% 75% at 50% 50%, rgba(22, 71, 232, 0.26) 0%, rgba(4, 9, 25, 0) 70%),
+        #040919;
+    }
+    .scatter-word {
+      display: flex;
+      gap: 0.04em;
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 850;
+      font-size: clamp(28px, 3.3vw, 44px);
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .scatter-word span {
+      display: inline-block;
+      animation: miniScatter 3.8s var(--ease-out-expo) infinite;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+    @keyframes miniScatter {
+      0%, 28%, 100% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        filter: blur(0px);
+        opacity: 1;
+      }
+      50%, 62% {
+        transform: translate3d(var(--tx), var(--ty), 0) rotate(var(--r));
+        filter: blur(6px);
+        opacity: 0.16;
+      }
+    }
+
+    /* 卡片 2：面板横滑 / Card 2: Panel Glide (CSS) */
+    .demo-glide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      background: linear-gradient(155deg, #05112c 0%, #030714 100%);
+    }
+    .glide-viewport {
+      position: relative;
+      width: 100%;
+      height: 58%;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    .glide-track {
+      display: flex;
+      gap: 10px;
+      height: 100%;
+      width: 240%;
+      animation: panelGlide 6.4s var(--ease-out-expo) infinite;
+    }
+    .glide-tile {
+      flex: 1;
+      border-radius: 10px;
+      border: 1px solid rgba(238, 243, 255, 0.16);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: var(--font-hero);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .glide-tile.t1 { background: linear-gradient(140deg, #0a2a8f, #06143b); }
+    .glide-tile.t2 { background: linear-gradient(140deg, #1647e8, #0c266e); }
+    .glide-tile.t3 { background: linear-gradient(140deg, #123e7a, #07193a); }
+    .glide-tile.t4 { background: linear-gradient(140deg, #272d78, #08122f); }
+    .glide-bar-row { display: flex; gap: 6px; width: 60%; }
+    .glide-bar { flex: 1; height: 4px; border-radius: 999px; background: rgba(238, 243, 255, 0.24); }
+    .glide-rail {
+      position: relative;
+      height: 3px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(238, 243, 255, 0.1);
+      overflow: hidden;
+    }
+    .glide-rail::after {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 34%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--electric), var(--cyan));
+      animation: glideProgress 6.4s var(--ease-out-expo) infinite;
+    }
+    @keyframes panelGlide {
+      0%, 14% { transform: translate3d(0%, 0, 0); }
+      30%, 44% { transform: translate3d(-26%, 0, 0); }
+      60%, 74% { transform: translate3d(-52%, 0, 0); }
+      92%, 100% { transform: translate3d(0%, 0, 0); }
+    }
+    @keyframes glideProgress {
+      0%, 14% { transform: translate3d(0%, 0, 0); }
+      30%, 44% { transform: translate3d(96%, 0, 0); }
+      60%, 74% { transform: translate3d(194%, 0, 0); }
+      92%, 100% { transform: translate3d(0%, 0, 0); }
+    }
+
+    /* 卡片 3：数字滚动 / Card 3: Metric Odometer (CSS) */
+    .demo-metric {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(60% 70% at 22% 24%, rgba(56, 224, 255, 0.2) 0%, rgba(2, 4, 10, 0) 65%),
+        radial-gradient(60% 70% at 82% 82%, rgba(185, 156, 255, 0.18) 0%, rgba(2, 4, 10, 0) 65%),
+        #040a1b;
+    }
+    .metric-glass {
+      width: 72%;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(8, 18, 46, 0.62);
+      border: 1px solid rgba(238, 243, 255, 0.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .metric-label {
+      font-size: 9px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .metric-odo {
+      display: flex;
+      align-items: baseline;
+      font-family: var(--font-hero);
+      font-size: clamp(32px, 3.8vw, 48px);
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .odo-win {
+      display: inline-block;
+      height: 1em;
+      overflow: hidden;
+    }
+    .odo-strip {
+      display: flex;
+      flex-direction: column;
+      animation: odoStep 5.6s var(--ease-out-expo) infinite;
+      animation-delay: var(--d, 0ms);
+    }
+    .odo-strip span { display: block; height: 1em; line-height: 1; }
+    .metric-unit {
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      margin-left: 8px;
+      text-transform: uppercase;
+    }
+    .metric-bars { display: flex; align-items: flex-end; gap: 5px; height: 18px; }
+    .metric-bars i {
+      flex: 1;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--cyan), var(--electric));
+      opacity: 0.72;
+      animation: barPulse 2.4s ease-in-out infinite alternate;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes odoStep {
+      0%, 16% { transform: translate3d(0, 0%, 0); }
+      25%, 41% { transform: translate3d(0, -25%, 0); }
+      50%, 66% { transform: translate3d(0, -50%, 0); }
+      75%, 91% { transform: translate3d(0, -75%, 0); }
+      100% { transform: translate3d(0, 0%, 0); }
+    }
+    @keyframes barPulse {
+      from { height: 28%; opacity: 0.42; }
+      to { height: 100%; opacity: 0.92; }
+    }
+
+    /* 卡片 5：巨字压图 / Card 5: Giant Type Overlay (CSS) */
+    .demo-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #030716;
+      overflow: hidden;
+    }
+    .overlay-word {
+      position: absolute;
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 900;
+      font-size: clamp(72px, 9.2vw, 128px);
+      line-height: 0.85;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: var(--ink);
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .overlay-back {
+      opacity: 0.92;
+      animation: typeBackDrift 7s ease-in-out infinite alternate;
+    }
+    .overlay-plate {
+      position: relative;
+      z-index: 2;
+      width: 56%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      border: 1px solid rgba(238, 243, 255, 0.28);
+      background:
+        radial-gradient(80% 70% at 30% 25%, rgba(56, 224, 255, 0.72) 0%, rgba(22, 71, 232, 0.42) 48%, rgba(4, 16, 46, 0.92) 100%);
+      box-shadow: 0 18px 46px rgba(2, 4, 10, 0.75);
+      animation: plateFloat 5.5s ease-in-out infinite alternate;
+    }
+    .overlay-front {
+      z-index: 3;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(238, 243, 255, 0.75);
+      animation: typeFrontDrift 7s ease-in-out infinite alternate;
+    }
+    @keyframes typeBackDrift {
+      from { transform: translate3d(-12%, -8%, 0); }
+      to { transform: translate3d(12%, 6%, 0); }
+    }
+    @keyframes typeFrontDrift {
+      from { transform: translate3d(12%, 14%, 0); }
+      to { transform: translate3d(-10%, -10%, 0); }
+    }
+    @keyframes plateFloat {
+      from { transform: translate3d(0, -6px, 0); }
+      to { transform: translate3d(0, 6px, 0); }
+    }
+
+    /* 卡片 6：色块切换 / Card 6: Chroma Shift (CSS) */
+    .demo-chroma {
+      position: absolute;
+      inset: 0;
+      padding: 18px 18px 34px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 10px;
+      background: #030714;
+    }
+    .chroma-cell {
+      border-radius: 10px;
+      border: 1px solid rgba(238, 243, 255, 0.14);
+      animation: chromaCycle 6s ease-in-out infinite;
+      animation-delay: var(--d, 0s);
+    }
+    @keyframes chromaCycle {
+      0%, 100% { background: #071333; }
+      25% { background: #1647e8; }
+      50% { background: #1a6aa8; }
+      75% { background: #3b2d7a; }
+    }
+
+    /* =====================================================================
+       展品 3：Shimmer 骨架屏与点击重播 / Exhibit 3: Shimmer Skeleton & Replay
+       ===================================================================== */
+    .shimmer-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(16px, 2vw, 24px);
+    }
+    @media (min-width: 780px) {
+      .shimmer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .skel-panel {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #060d20;
+      padding: clamp(18px, 2.4vw, 26px);
+      overflow: hidden;
+      min-height: 280px;
+    }
+    .skel-panel.is-interactive { cursor: pointer; }
+    .skel-panel.is-paused .skel-block::after { animation-play-state: paused; }
+
+    /* 骨架亮光带 1.5s linear 扫过 / Bright shimmer band sweep */
+    .skel-block {
+      position: relative;
+      overflow: hidden;
+      background: #101e3f;
+      border-radius: 12px;
+    }
+    .skel-block::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      transform: translate3d(-100%, 0, 0);
+      background: linear-gradient(
+        105deg,
+        transparent 24%,
+        rgba(118, 168, 255, 0.16) 44%,
+        rgba(238, 243, 255, 0.34) 50%,
+        rgba(118, 168, 255, 0.16) 56%,
+        transparent 76%
+      );
+      animation: shimmerSweep 1.5s linear infinite;
+    }
+    @keyframes shimmerSweep {
+      from { transform: translate3d(-100%, 0, 0); }
+      to { transform: translate3d(100%, 0, 0); }
+    }
+
+    .skel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: opacity 420ms var(--ease-out-expo);
+    }
+    .skel-pill { width: 102px; height: 22px; border-radius: 999px; }
+    .skel-media { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
+    .skel-line-lg { width: 72%; height: 14px; border-radius: 999px; }
+    .skel-line-sm { width: 46%; height: 12px; border-radius: 999px; }
+
+    /* 交互重播层：骨架 → 内容交叉淡入淡出 / Interactive skeleton to content crossfade */
+    .replay-layer {
+      position: absolute;
+      inset: clamp(18px, 2.4vw, 26px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: opacity 420ms var(--ease-out-expo);
+    }
+    .replay-skeleton { opacity: 1; pointer-events: auto; }
+    .replay-content { opacity: 0; pointer-events: none; }
+    .skel-panel.is-loaded .replay-skeleton { opacity: 0; pointer-events: none; }
+    .skel-panel.is-loaded .replay-content { opacity: 1; pointer-events: auto; }
+
+    .loaded-pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 224, 255, 0.14);
+      border: 1px solid rgba(56, 224, 255, 0.36);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #a8f0ff;
+    }
+    .loaded-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    .loaded-media {
+      flex: 1;
+      border-radius: 12px;
+      border: 1px solid rgba(238, 243, 255, 0.14);
+      background:
+        radial-gradient(65% 80% at 24% 28%, rgba(56, 224, 255, 0.36), rgba(22, 71, 232, 0.18) 52%, rgba(4, 16, 46, 0.9) 100%),
+        linear-gradient(135deg, #0b225f 0%, #050c21 100%);
+      display: flex;
+      align-items: flex-end;
+      padding: 18px;
+    }
+    .loaded-title {
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 120, 'wght' 800;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+    .loaded-title .serif {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      text-transform: none;
+    }
+    .loaded-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .replay-btn {
+      appearance: none;
+      background: rgba(6, 14, 36, 0.72);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: var(--font-hero);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 220ms ease-out, border-color 220ms ease-out;
+    }
+    .replay-btn:hover {
+      background: rgba(22, 71, 232, 0.26);
+      border-color: rgba(238, 243, 255, 0.4);
+    }
+
+    /* =====================================================================
+       展品 6：Kinetic Type 逐字 stagger 30ms 散开重组 / Exhibit 6: Kinetic Type
+       ===================================================================== */
+    .kinetic-stage {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(58% 68% at 50% 50%, rgba(22, 71, 232, 0.2) 0%, rgba(2, 4, 10, 0) 70%),
+        #040814;
+      min-height: clamp(240px, 38vh, 340px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+    .kt-word {
+      display: flex;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 850;
+      font-size: clamp(38px, 11vw, 132px);
+      line-height: 0.95;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .kt-ch {
+      display: inline-block;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+      filter: blur(0px);
+      opacity: 1;
+      transition:
+        transform 620ms var(--ease-out-expo),
+        filter 520ms var(--ease-out-expo),
+        opacity 480ms ease-out;
+      transition-delay: calc(var(--i) * 30ms);
+      will-change: transform, filter, opacity;
+    }
+    .kinetic-stage.is-scattered .kt-ch {
+      transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot));
+      filter: blur(10px);
+      opacity: 0.14;
+    }
+
+    /* =====================================================================
+       展品 7：粒子光环 + 毛玻璃数据卡 / Exhibit 7: Orbital Particles & Glass Card
+       ===================================================================== */
+    .orbital-stage {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(60% 70% at 38% 50%, rgba(22, 71, 232, 0.18) 0%, rgba(2, 4, 10, 0) 68%),
+        #030714;
+      min-height: clamp(340px, 50vh, 460px);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: clamp(20px, 4vw, 48px);
+    }
+    .orbital-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .orbital-glass {
+      position: relative;
+      z-index: 2;
+      width: min(320px, 100%);
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(6, 14, 36, 0.56);
+      border: 1px solid rgba(238, 243, 255, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 44px rgba(2, 4, 10, 0.52);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .og-kicker {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .og-metric {
+      font-family: var(--font-hero);
+      font-size: clamp(36px, 4.4vw, 52px);
+      font-weight: 600;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .og-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid rgba(238, 243, 255, 0.12);
+      padding-top: 14px;
+    }
+    .og-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .og-row strong {
+      font-family: var(--font-hero);
+      font-weight: 500;
+      color: var(--ink);
+      letter-spacing: 0.08em;
+    }
+    @media (max-width: 720px) {
+      .orbital-stage {
+        align-items: flex-end;
+        justify-content: center;
+        min-height: 400px;
+      }
+      .orbital-glass { width: 100%; padding: 20px; }
+    }
+
+    /* =====================================================================
+       展品 8：底部慢速跑马灯 30s 一圈 / Exhibit 8: Slow Infinite Marquee
+       ===================================================================== */
+    .marquee-stage {
+      border-top: 1px solid var(--line);
+      padding: clamp(44px, 7vh, 72px) 0 clamp(32px, 5vh, 52px);
+    }
+    .marquee-wrap {
+      overflow: hidden;
+      width: 100%;
+      /* 边缘渐隐 / Edge fade mask */
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeLoop 30s linear infinite;
+      will-change: transform;
+    }
+    .marquee-wrap:hover .marquee-track,
+    .marquee-wrap.is-paused .marquee-track {
+      animation-play-state: paused;
+    }
+    .marquee-group {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(28px, 4vw, 56px);
+      padding-right: clamp(28px, 4vw, 56px);
+    }
+    .marquee-word {
+      font-family: var(--font-display);
+      font-variation-settings: 'wdth' 125, 'wght' 850;
+      font-size: clamp(36px, 6.2vw, 84px);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .marquee-word.is-serif {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-variation-settings: normal;
+      text-transform: none;
+      color: rgba(238, 243, 255, 0.84);
+    }
+    .marquee-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--electric), var(--cyan));
+      box-shadow: 0 0 14px rgba(56, 224, 255, 0.55);
+      align-self: center;
+      flex-shrink: 0;
+    }
+    @keyframes marqueeLoop {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(-50%, 0, 0); }
+    }
+
+    /* 页脚 / Footer */
+    .lab-foot {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 56px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .lab-foot a { color: var(--ink); text-decoration: none; }
+    .lab-foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+    /* 移动端微调，避免标题冲边 / Mobile tuning to prevent edge overflow */
+    @media (max-width: 600px) {
+      .eyebrow { font-size: 10px; letter-spacing: 0.22em; }
+      .hero-title { font-size: clamp(34px, 10.6vw, 56px); }
+      .pill-btn { padding: 11px 20px; font-size: 11px; }
+      .pill-btn-filter { padding: 8px 13px; font-size: 10px; letter-spacing: 0.16em; }
+    }
+
+    /* 减弱动态效果降级 / Prefers-reduced-motion fallback */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero-anim,
+      .scatter-word span,
+      .glide-track,
+      .glide-rail::after,
+      .odo-strip,
+      .metric-bars i,
+      .overlay-back,
+      .overlay-front,
+      .overlay-plate,
+      .chroma-cell,
+      .skel-block::after,
+      .marquee-track {
+        animation: none !important;
+      }
+      .hero-anim { opacity: 1; transform: none; }
+      .pill-slider,
+      .wall-grid,
+      .card-badge,
+      .kt-ch,
+      .skel-stack,
+      .replay-layer {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 氛围底光与颗粒层 / Atmospheric glow and film grain -->
+  <div class="fx-aura" aria-hidden="true"></div>
+  <div class="fx-grain" aria-hidden="true"></div>
+
+  <main>
+    <div class="wrap">
+      <!-- 顶栏导航 / Top bar -->
+      <nav class="lab-nav">
+        <a class="lab-back" href="./"><span class="arr">←</span>&nbsp;DRIZZLE</a>
+        <a class="eyebrow lab-nav-link" href="./motion">Motion Lab</a>
+      </nav>
+
+      <!-- 分房间签 / Room switcher tabs -->
+      <nav class="lab-tabs" aria-label="Motion Lab pages">
+        <a class="lab-tab" href="./motion1">Motion 1 · Typography</a>
+        <a class="lab-tab" href="./motion2">Motion 2 · Interaction</a>
+        <a class="lab-tab" href="./motion3">Motion 3 · Scroll &amp; Shader</a>
+        <a class="lab-tab active" href="./motion4">Motion 4 · Showcase</a>
+      </nav>
+
+      <!-- 展品 1：首屏 / Exhibit 1: Hero -->
+      <header class="m4-hero">
+        <span class="hero-eyebrow hero-anim" style="--delay: 0ms;">Motion Studies · 08 Exhibits</span>
+        <h1 class="hero-title">
+          <span class="hero-line hero-anim" style="--delay: 0ms;">MAKE IT <span class="hero-serif">move</span></span>
+          <span class="hero-line hero-anim" style="--delay: 100ms;">LIKE <span class="hero-grad" data-text="RAIN.">RAIN.</span></span>
+        </h1>
+        <p class="hero-sub hero-anim" style="--delay: 200ms;">
+          Eight motion studies in pure CSS and canvas — dark cadence, crisp timing, zero build.
+        </p>
+        <div class="hero-actions hero-anim" style="--delay: 300ms;">
+          <a class="pill-btn pill-btn-primary" href="#stage-wall">Explore Wall</a>
+          <a class="pill-btn pill-btn-ghost" href="#stage-kinetic">Kinetic Lab</a>
+        </div>
+      </header>
+
+      <!-- 展品 2 / 4 / 5：动态卡墙 + 胶囊筛选 + 悬停角标 / Exhibits 2, 4, 5: Card Wall, Pill Filter & Hover Reveal -->
+      <section class="stage" id="stage-wall">
+        <div class="stage-head">
+          <h2 class="stage-name"><span class="no">01</span>Motion Card Wall</h2>
+          <span class="stage-tag">16:10 · In-View Auto Loop</span>
+        </div>
+
+        <div class="wall-controls">
+          <div class="pill-bar" id="pill-bar" role="tablist" aria-label="Filter motion cards">
+            <span class="pill-slider" id="pill-slider" aria-hidden="true"></span>
+            <button class="pill-btn-filter is-active" type="button" role="tab" aria-selected="true" data-filter="featured">Featured</button>
+            <button class="pill-btn-filter" type="button" role="tab" aria-selected="false" data-filter="scroll">Scroll</button>
+            <button class="pill-btn-filter" type="button" role="tab" aria-selected="false" data-filter="type">Type</button>
+            <button class="pill-btn-filter" type="button" role="tab" aria-selected="false" data-filter="glass">Glass</button>
+          </div>
+          <span class="wall-count" id="wall-count">9 / 9 Exhibits</span>
+        </div>
+
+        <div class="wall-grid" id="wall-grid">
+          <!-- 卡 1：逐字散开重组（CSS） / Card 1: Kinetic Scatter (CSS) -->
+          <article class="motion-card" data-cat="featured type" tabindex="0">
+            <span class="card-badge">Type · CSS</span>
+            <div class="demo-scatter" aria-hidden="true">
+              <div class="scatter-word">
+                <span style="--i:0;--tx:-18px;--ty:-22px;--r:-12deg">D</span>
+                <span style="--i:1;--tx:14px;--ty:-28px;--r:8deg">R</span>
+                <span style="--i:2;--tx:-10px;--ty:26px;--r:-6deg">I</span>
+                <span style="--i:3;--tx:20px;--ty:18px;--r:14deg">Z</span>
+                <span style="--i:4;--tx:-24px;--ty:14px;--r:-10deg">Z</span>
+                <span style="--i:5;--tx:12px;--ty:-18px;--r:9deg">L</span>
+                <span style="--i:6;--tx:26px;--ty:20px;--r:-8deg">E</span>
+              </div>
+            </div>
+            <span class="card-cap">01 · Kinetic Scatter</span>
+          </article>
+
+          <!-- 卡 2：面板横滑（CSS） / Card 2: Panel Glide (CSS) -->
+          <article class="motion-card" data-cat="featured scroll" tabindex="0">
+            <span class="card-badge">Scroll · CSS</span>
+            <div class="demo-glide" aria-hidden="true">
+              <div class="glide-viewport">
+                <div class="glide-track">
+                  <div class="glide-tile t1"><span>Drift</span><div class="glide-bar-row"><i class="glide-bar"></i><i class="glide-bar"></i></div></div>
+                  <div class="glide-tile t2"><span>Pulse</span><div class="glide-bar-row"><i class="glide-bar"></i><i class="glide-bar"></i></div></div>
+                  <div class="glide-tile t3"><span>Echo</span><div class="glide-bar-row"><i class="glide-bar"></i><i class="glide-bar"></i></div></div>
+                  <div class="glide-tile t4"><span>Mist</span><div class="glide-bar-row"><i class="glide-bar"></i><i class="glide-bar"></i></div></div>
+                </div>
+              </div>
+              <div class="glide-rail"></div>
+            </div>
+            <span class="card-cap">02 · Panel Glide</span>
+          </article>
+
+          <!-- 卡 3：数字滚动（CSS） / Card 3: Metric Odometer (CSS) -->
+          <article class="motion-card" data-cat="featured glass" tabindex="0">
+            <span class="card-badge">Glass · CSS</span>
+            <div class="demo-metric" aria-hidden="true">
+              <div class="metric-glass">
+                <span class="metric-label">Frame Pace</span>
+                <div class="metric-odo">
+                  <span class="odo-win"><span class="odo-strip" style="--d:0ms"><span>0</span><span>1</span><span>4</span><span>6</span></span></span>
+                  <span class="odo-win"><span class="odo-strip" style="--d:60ms"><span>4</span><span>9</span><span>2</span><span>0</span></span></span>
+                  <span>.</span>
+                  <span class="odo-win"><span class="odo-strip" style="--d:110ms"><span>8</span><span>2</span><span>6</span><span>0</span></span></span>
+                  <span class="metric-unit">fps</span>
+                </div>
+                <div class="metric-bars">
+                  <i style="--d:0ms"></i><i style="--d:180ms"></i><i style="--d:320ms"></i>
+                  <i style="--d:120ms"></i><i style="--d:440ms"></i><i style="--d:260ms"></i>
+                </div>
+              </div>
+            </div>
+            <span class="card-cap">03 · Metric Odometer</span>
+          </article>
+
+          <!-- 卡 4：光环粒子（Canvas #1） / Card 4: Halo Particles (Canvas #1) -->
+          <article class="motion-card" data-cat="featured glass" tabindex="0">
+            <span class="card-badge">Glass · Canvas</span>
+            <canvas id="cv-halo" aria-label="Orbital particle halo preview"></canvas>
+            <span class="card-cap">04 · Halo Particles</span>
+          </article>
+
+          <!-- 卡 5：巨字压图（CSS） / Card 5: Giant Type Overlay (CSS) -->
+          <article class="motion-card" data-cat="featured type" tabindex="0">
+            <span class="card-badge">Type · CSS</span>
+            <div class="demo-overlay" aria-hidden="true">
+              <span class="overlay-word overlay-back">RAIN</span>
+              <div class="overlay-plate"></div>
+              <span class="overlay-word overlay-front">SILK</span>
+            </div>
+            <span class="card-cap">05 · Giant Type Overlay</span>
+          </article>
+
+          <!-- 卡 6：色块切换（CSS） / Card 6: Chroma Shift (CSS) -->
+          <article class="motion-card" data-cat="featured scroll" tabindex="0">
+            <span class="card-badge">Scroll · CSS</span>
+            <div class="demo-chroma" aria-hidden="true">
+              <div class="chroma-cell" style="--d:0s"></div>
+              <div class="chroma-cell" style="--d:-1.5s"></div>
+              <div class="chroma-cell" style="--d:-3s"></div>
+              <div class="chroma-cell" style="--d:-4.5s"></div>
+            </div>
+            <span class="card-cap">06 · Chroma Shift</span>
+          </article>
+
+          <!-- 卡 7：流光丝带（Canvas #2） / Card 7: Ribbon Flow (Canvas #2) -->
+          <article class="motion-card" data-cat="featured scroll" tabindex="0">
+            <span class="card-badge">Scroll · Canvas</span>
+            <canvas id="cv-ribbon" aria-label="Layered blue sine ribbons preview"></canvas>
+            <span class="card-cap">07 · Ribbon Flow</span>
+          </article>
+
+          <!-- 卡 8：矢量雨矩阵（Canvas #3） / Card 8: Vector Rain Matrix (Canvas #3) -->
+          <article class="motion-card" data-cat="featured type" tabindex="0">
+            <span class="card-badge">Type · Canvas</span>
+            <canvas id="cv-matrix" aria-label="Rotating vector rain matrix preview"></canvas>
+            <span class="card-cap">08 · Vector Matrix</span>
+          </article>
+
+          <!-- 卡 9：折射焦散玻璃（Canvas #4） / Card 9: Glass Caustics (Canvas #4) -->
+          <article class="motion-card" data-cat="featured glass" tabindex="0">
+            <span class="card-badge">Glass · Canvas</span>
+            <canvas id="cv-caustics" aria-label="Refractive glass caustics preview"></canvas>
+            <span class="card-cap">09 · Glass Caustics</span>
+          </article>
+        </div>
+
+        <p class="stage-hint">Hover any card for its corner tag — offscreen cards pause automatically</p>
+      </section>
+
+      <!-- 展品 3：Shimmer 骨架屏 / Exhibit 3: Shimmer Skeleton -->
+      <section class="stage" id="stage-shimmer">
+        <div class="stage-head">
+          <h2 class="stage-name"><span class="no">02</span>Shimmer Skeleton</h2>
+          <button class="replay-btn" id="replay-btn" type="button">Replay Load</button>
+        </div>
+
+        <div class="shimmer-grid">
+          <!-- 常驻骨架标本 / Continuous shimmer specimen -->
+          <div class="skel-panel" id="skel-specimen" aria-label="Continuous shimmer skeleton specimen">
+            <div class="skel-stack">
+              <div class="skel-block skel-pill"></div>
+              <div class="skel-block skel-media"></div>
+              <div class="skel-block skel-line-lg"></div>
+              <div class="skel-block skel-line-sm"></div>
+            </div>
+          </div>
+
+          <!-- 点击重播：骨架 → 内容 crossfade / Click-to-replay skeleton to content crossfade -->
+          <div class="skel-panel is-interactive" id="skel-replay" role="button" tabindex="0" aria-label="Click to replay skeleton loading transition">
+            <div class="replay-layer replay-skeleton" aria-hidden="true">
+              <div class="skel-block skel-pill"></div>
+              <div class="skel-block skel-media"></div>
+              <div class="skel-block skel-line-lg"></div>
+              <div class="skel-block skel-line-sm"></div>
+            </div>
+            <div class="replay-layer replay-content">
+              <span class="loaded-pill">Ready · Resolved</span>
+              <div class="loaded-media">
+                <span class="loaded-title">After the <span class="serif">shimmer</span></span>
+              </div>
+              <div class="loaded-meta">
+                <span>1.5s linear sweep → 420ms crossfade</span>
+                <span>Click to replay</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="stage-hint">Click the right card or Replay Load to rerun the skeleton-to-content crossfade</p>
+      </section>
+
+      <!-- 展品 6：Kinetic Type 逐字 stagger 30ms / Exhibit 6: Kinetic Type -->
+      <section class="stage" id="stage-kinetic">
+        <div class="stage-head">
+          <h2 class="stage-name"><span class="no">03</span>Kinetic Type</h2>
+          <span class="stage-tag">30ms Stagger · Blur Scatter</span>
+        </div>
+
+        <div class="kinetic-stage" id="kinetic-stage" role="button" tabindex="0" aria-label="Kinetic typography scatter and reassemble showcase">
+          <div class="kt-word" id="kt-word"></div>
+        </div>
+
+        <p class="stage-hint">Auto-cycles while in view — hover to scatter or click to switch word</p>
+      </section>
+
+      <!-- 展品 7：粒子光环 + 毛玻璃数据卡 / Exhibit 7: Orbital Halo & Glass Data Card -->
+      <section class="stage" id="stage-orbital">
+        <div class="stage-head">
+          <h2 class="stage-name"><span class="no">04</span>Orbital Halo &amp; Glass</h2>
+          <span class="stage-tag">Low-Density Particles · Blur 16px</span>
+        </div>
+
+        <div class="orbital-stage" id="orbital-stage">
+          <canvas id="cv-orbital" aria-label="Low-density blue and violet orbital particles"></canvas>
+          <aside class="orbital-glass" aria-label="Orbital telemetry card">
+            <span class="og-kicker">Orbital Telemetry</span>
+            <div class="og-metric">60 FPS</div>
+            <div class="og-rows">
+              <div class="og-row"><span>Particles</span><strong>48 NODES</strong></div>
+              <div class="og-row"><span>Active Canvases</span><strong id="og-canvases">0 / 6 CAP</strong></div>
+              <div class="og-row"><span>Easing Curve</span><strong>.22 · 1 · .36 · 1</strong></div>
+            </div>
+          </aside>
+        </div>
+
+        <p class="stage-hint">Single 60fps-paced requestAnimationFrame loop shared across all active canvases</p>
+      </section>
+    </div>
+
+    <!-- 展品 8：底部慢速 Marquee 30s 一圈 / Exhibit 8: Full-Bleed Slow Marquee -->
+    <section class="marquee-stage" id="stage-marquee" aria-label="Slow scrolling motion marquee">
+      <div class="marquee-wrap" id="marquee-wrap">
+        <div class="marquee-track">
+          <div class="marquee-group">
+            <span class="marquee-word">MAKE IT</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+            <span class="marquee-word is-serif">move</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+            <span class="marquee-word">LIKE</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+            <span class="marquee-word is-serif">rain</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+            <span class="marquee-word">ZERO BUILD</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+            <span class="marquee-word is-serif">pure motion</span>
+            <span class="marquee-dot" aria-hidden="true"></span>
+          </div>
+          <div class="marquee-group" aria-hidden="true">
+            <span class="marquee-word">MAKE IT</span>
+            <span class="marquee-dot"></span>
+            <span class="marquee-word is-serif">move</span>
+            <span class="marquee-dot"></span>
+            <span class="marquee-word">LIKE</span>
+            <span class="marquee-dot"></span>
+            <span class="marquee-word is-serif">rain</span>
+            <span class="marquee-dot"></span>
+            <span class="marquee-word">ZERO BUILD</span>
+            <span class="marquee-dot"></span>
+            <span class="marquee-word is-serif">pure motion</span>
+            <span class="marquee-dot"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <footer class="lab-foot">
+        <a class="eyebrow" href="./motion">← Motion Lab Hub</a>
+        <a class="eyebrow" href="./">Back to DRIZZLE →</a>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* 环境变量与硬性上限 / Environment flags and hard caps */
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const MAX_ACTIVE_CANVASES = 6;
+      const FRAME_MS = 1000 / 60;
+      const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+
+      /* =====================================================================
+         统一 Canvas 注册与 60fps rAF 调度 / Shared Canvas Registry & 60fps Loop
+         ===================================================================== */
+      const canvasRegistry = [];
+      const activeCountEl = document.getElementById('og-canvases');
+      let lastTick = 0;
+      let nextFrame = 0;
+
+      function resizeCanvasEntry(entry) {
+        const rect = entry.canvas.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return;
+        const ratio = dpr();
+        const w = Math.round(rect.width * ratio);
+        const h = Math.round(rect.height * ratio);
+        if (entry.canvas.width !== w || entry.canvas.height !== h) {
+          entry.canvas.width = w;
+          entry.canvas.height = h;
+        }
+        entry.w = rect.width;
+        entry.h = rect.height;
+        entry.ratio = ratio;
+        if (reducedMotion) {
+          entry.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          entry.draw(2800, 0.016);
+        }
+      }
+
+      function registerCanvas(canvasId, drawFn) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return null;
+        const ctx = canvas.getContext('2d');
+        const entry = {
+          canvas,
+          ctx,
+          w: 0,
+          h: 0,
+          ratio: dpr(),
+          inView: false,
+          hidden: false,
+          draw: drawFn
+        };
+        canvasRegistry.push(entry);
+        resizeCanvasEntry(entry);
+        return entry;
+      }
+
+      function updateActiveCounter(count) {
+        if (activeCountEl) activeCountEl.textContent = `${count} / ${MAX_ACTIVE_CANVASES} CAP`;
+      }
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (document.hidden) return;
+        /* 锁 60fps 节流 / Throttle rAF to 60fps */
+        if (nextFrame && now < nextFrame - 1) return;
+        nextFrame = (!nextFrame || now - nextFrame > FRAME_MS) ? now + FRAME_MS : nextFrame + FRAME_MS;
+        const dt = lastTick ? Math.min((now - lastTick) / 1000, 0.05) : 0.016;
+        lastTick = now;
+
+        let playing = 0;
+        for (let i = 0; i < canvasRegistry.length; i++) {
+          const entry = canvasRegistry[i];
+          if (!entry.inView || entry.hidden || entry.w < 2) continue;
+          if (playing >= MAX_ACTIVE_CANVASES) break;
+          playing++;
+          entry.ctx.setTransform(entry.ratio, 0, 0, entry.ratio, 0, 0);
+          entry.draw(now, dt);
+        }
+        updateActiveCounter(playing);
+      }
+
+      /* 尺寸监听 / Resize listener */
+      const ro = typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver((entries) => {
+            entries.forEach((re) => {
+              const found = canvasRegistry.find((c) => c.canvas === re.target);
+              if (found) resizeCanvasEntry(found);
+            });
+          })
+        : null;
+
+      window.addEventListener('resize', () => {
+        canvasRegistry.forEach(resizeCanvasEntry);
+      }, { passive: true });
+
+      /* =====================================================================
+         5 个 Canvas 动效绘制函数 / Five Canvas Renderers
+         ===================================================================== */
+
+      /* 卡 4：光环粒子 / Card 4: Halo Particles */
+      (function () {
+        const nodes = Array.from({ length: 44 }, (_, i) => ({
+          angle: (i / 44) * Math.PI * 2,
+          ring: 0.72 + (i % 3) * 0.14,
+          size: 1.2 + (i % 4) * 0.55,
+          speed: 0.35 + (i % 5) * 0.06,
+          hue: i % 3 === 0 ? 'rgba(56,224,255,' : (i % 3 === 1 ? 'rgba(92,140,255,' : 'rgba(185,156,255,')
+        }));
+        registerCanvas('cv-halo', function (now) {
+          const ctx = this.ctx, w = this.w, h = this.h;
+          const t = now * 0.001;
+          ctx.clearRect(0, 0, w, h);
+          const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+          bg.addColorStop(0, 'rgba(22, 71, 232, 0.28)');
+          bg.addColorStop(1, '#040919');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          const rx = Math.min(w, h) * 0.44;
+          const ry = rx * 0.52;
+          ctx.save();
+          ctx.translate(w * 0.5, h * 0.5);
+          ctx.rotate(-0.18);
+          ctx.strokeStyle = 'rgba(120, 170, 255, 0.16)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * 0.86, ry * 0.86, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          nodes.forEach((n) => {
+            const a = n.angle + t * n.speed;
+            const x = Math.cos(a) * rx * n.ring;
+            const y = Math.sin(a) * ry * n.ring;
+            const depth = (Math.sin(a) + 1) * 0.5;
+            const alpha = 0.24 + depth * 0.72;
+            ctx.fillStyle = n.hue + alpha.toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.arc(x, y, n.size * (0.7 + depth * 0.55), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        });
+      })();
+
+      /* 卡 7：流光丝带 / Card 7: Ribbon Flow */
+      registerCanvas('cv-ribbon', function (now) {
+        const ctx = this.ctx, w = this.w, h = this.h;
+        const t = now * 0.001;
+        ctx.fillStyle = '#030816';
+        ctx.fillRect(0, 0, w, h);
+
+        /* 细微背景网格 / Subtle background grid */
+        ctx.strokeStyle = 'rgba(238, 243, 255, 0.045)';
+        ctx.lineWidth = 1;
+        const step = 28;
+        for (let x = step; x < w; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const bands = [
+          { amp: 0.16, freq: 2.1, phase: 0.0, col: 'rgba(22, 71, 232, 0.75)', lw: 2.2 },
+          { amp: 0.13, freq: 2.7, phase: 1.4, col: 'rgba(56, 224, 255, 0.7)', lw: 1.6 },
+          { amp: 0.11, freq: 1.8, phase: 2.8, col: 'rgba(185, 156, 255, 0.58)', lw: 1.4 },
+          { amp: 0.19, freq: 2.4, phase: 4.1, col: 'rgba(92, 148, 255, 0.35)', lw: 1.2 }
+        ];
+        bands.forEach((b) => {
+          ctx.strokeStyle = b.col;
+          ctx.lineWidth = b.lw;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 6) {
+            const u = x / w;
+            const y = h * 0.5
+              + Math.sin(u * Math.PI * b.freq + t * 1.15 + b.phase) * h * b.amp
+              + Math.cos(u * Math.PI * 1.4 - t * 0.65 + b.phase) * h * 0.06;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+      });
+
+      /* 卡 8：矢量雨矩阵 / Card 8: Vector Rain Matrix */
+      registerCanvas('cv-matrix', function (now) {
+        const ctx = this.ctx, w = this.w, h = this.h;
+        const t = now * 0.001;
+        ctx.fillStyle = '#040919';
+        ctx.fillRect(0, 0, w, h);
+
+        const cols = 11, rows = 7;
+        const padX = w * 0.11, padY = h * 0.16;
+        const gx = (w - padX * 2) / (cols - 1);
+        const gy = (h - padY * 2) / (rows - 1);
+        const waveX = w * (0.5 + 0.38 * Math.sin(t * 0.72));
+        const waveY = h * (0.5 + 0.28 * Math.cos(t * 0.55));
+
+        ctx.lineCap = 'round';
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const px = padX + c * gx;
+            const py = padY + r * gy;
+            const dx = px - waveX, dy = py - waveY;
+            const dist = Math.hypot(dx, dy);
+            const angle = Math.atan2(dy, dx) + Math.sin(t * 0.8 + dist * 0.015) * 0.6;
+            const glow = Math.max(0, 1 - dist / (w * 0.55));
+            const len = 5 + glow * 8;
+            ctx.strokeStyle = glow > 0.45
+              ? `rgba(56, 224, 255, ${(0.35 + glow * 0.6).toFixed(3)})`
+              : `rgba(143, 176, 255, ${(0.18 + glow * 0.45).toFixed(3)})`;
+            ctx.lineWidth = 1.1 + glow * 1.1;
+            ctx.beginPath();
+            ctx.moveTo(px - Math.cos(angle) * len * 0.5, py - Math.sin(angle) * len * 0.5);
+            ctx.lineTo(px + Math.cos(angle) * len * 0.5, py + Math.sin(angle) * len * 0.5);
+            ctx.stroke();
+          }
+        }
+      });
+
+      /* 卡 9：折射焦散玻璃 / Card 9: Glass Caustics */
+      registerCanvas('cv-caustics', function (now) {
+        const ctx = this.ctx, w = this.w, h = this.h;
+        const t = now * 0.001;
+        ctx.fillStyle = '#030816';
+        ctx.fillRect(0, 0, w, h);
+
+        const orbs = [
+          { x: 0.25 + 0.18 * Math.sin(t * 0.6), y: 0.42 + 0.2 * Math.cos(t * 0.5), r: 0.48, c: 'rgba(22, 71, 232, 0.58)' },
+          { x: 0.72 + 0.16 * Math.cos(t * 0.48), y: 0.58 + 0.18 * Math.sin(t * 0.65), r: 0.44, c: 'rgba(56, 224, 255, 0.42)' },
+          { x: 0.52 + 0.2 * Math.sin(t * 0.42 + 2), y: 0.34 + 0.22 * Math.cos(t * 0.52 + 1), r: 0.4, c: 'rgba(185, 156, 255, 0.34)' }
+        ];
+        ctx.globalCompositeOperation = 'screen';
+        orbs.forEach((o) => {
+          const g = ctx.createRadialGradient(w * o.x, h * o.y, 4, w * o.x, h * o.y, Math.max(w, h) * o.r);
+          g.addColorStop(0, o.c);
+          g.addColorStop(1, 'rgba(2, 4, 10, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        });
+        ctx.globalCompositeOperation = 'source-over';
+
+        /* 纵向磨砂玻璃棱条 / Vertical fluted glass ribs */
+        const ribW = 18;
+        for (let x = 0; x < w; x += ribW) {
+          const g = ctx.createLinearGradient(x, 0, x + ribW, 0);
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+          g.addColorStop(0.5, 'rgba(2, 4, 10, 0.14)');
+          g.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+          ctx.fillStyle = g;
+          ctx.fillRect(x, 0, ribW, h);
+        }
+      });
+
+      /* 展品 7：低密度蓝紫粒子光环 / Exhibit 7: Low-Density Orbital Particle Halo */
+      (function () {
+        const particles = Array.from({ length: 48 }, (_, i) => ({
+          angle: (i / 48) * Math.PI * 2,
+          orbit: 0.68 + ((i * 7) % 11) * 0.042,
+          yOff: (((i * 13) % 9) - 4) * 4.5,
+          size: 1.5 + (i % 4) * 0.75,
+          speed: 0.16 + (i % 5) * 0.03,
+          color: i % 3 === 0 ? '56, 224, 255' : (i % 3 === 1 ? '88, 132, 255' : '185, 156, 255')
+        }));
+        registerCanvas('cv-orbital', function (now) {
+          const ctx = this.ctx, w = this.w, h = this.h;
+          const t = now * 0.001;
+          ctx.clearRect(0, 0, w, h);
+
+          const cx = w > 720 ? w * 0.34 : w * 0.5;
+          const cy = w > 720 ? h * 0.5 : h * 0.36;
+          const rx = Math.min(w * 0.38, 250);
+          const ry = rx * 0.44;
+
+          /* 核心柔光 / Soft orbital core glow */
+          const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx * 1.15);
+          core.addColorStop(0, 'rgba(56, 224, 255, 0.16)');
+          core.addColorStop(0.45, 'rgba(22, 71, 232, 0.14)');
+          core.addColorStop(1, 'rgba(2, 4, 10, 0)');
+          ctx.fillStyle = core;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.16);
+          [0.72, 0.9, 1.08].forEach((scale, idx) => {
+            ctx.strokeStyle = idx === 1 ? 'rgba(130, 178, 255, 0.22)' : 'rgba(238, 243, 255, 0.08)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx * scale, ry * scale, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          particles.forEach((p) => {
+            const a = p.angle + t * p.speed;
+            const x = Math.cos(a) * rx * p.orbit;
+            const y = Math.sin(a) * ry * p.orbit + p.yOff * Math.cos(a * 0.7);
+            const depth = (Math.sin(a) + 1) * 0.5;
+            const alpha = 0.22 + depth * 0.7;
+            const r = p.size * (0.72 + depth * 0.65);
+
+            ctx.fillStyle = `rgba(${p.color}, ${(alpha * 0.26).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, r * 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(${p.color}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        });
+      })();
+
+      /* 启动 ResizeObserver / Attach ResizeObserver */
+      if (ro) canvasRegistry.forEach((c) => ro.observe(c.canvas));
+
+      /* =====================================================================
+         视口可见性观察（离屏暂停 CSS 与 Canvas） / IntersectionObserver Pausing
+         ===================================================================== */
+      const cards = [...document.querySelectorAll('.motion-card')];
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          const target = e.target;
+          if (target.classList.contains('motion-card')) {
+            target.classList.toggle('is-paused', !e.isIntersecting);
+            const cv = target.querySelector('canvas');
+            if (cv) {
+              const reg = canvasRegistry.find((c) => c.canvas === cv);
+              if (reg) reg.inView = e.isIntersecting;
+            }
+          } else if (target.id === 'orbital-stage') {
+            const reg = canvasRegistry.find((c) => c.canvas.id === 'cv-orbital');
+            if (reg) reg.inView = e.isIntersecting;
+          } else if (target.id === 'skel-specimen' || target.id === 'marquee-wrap') {
+            target.classList.toggle('is-paused', !e.isIntersecting);
+          } else if (target.id === 'kinetic-stage') {
+            kineticInView = e.isIntersecting;
+          }
+        });
+      }, { rootMargin: '60px 0px', threshold: 0.01 });
+
+      let kineticInView = false;
+      cards.forEach((c) => io.observe(c));
+      ['orbital-stage', 'skel-specimen', 'marquee-wrap', 'kinetic-stage'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) io.observe(el);
+      });
+
+      /* =====================================================================
+         展品 4：胶囊筛选滑动指示器与 150ms 淡入淡出过滤 / Sliding Pill Filter
+         ===================================================================== */
+      (function () {
+        const bar = document.getElementById('pill-bar');
+        const slider = document.getElementById('pill-slider');
+        const grid = document.getElementById('wall-grid');
+        const countEl = document.getElementById('wall-count');
+        const buttons = [...bar.querySelectorAll('.pill-btn-filter')];
+        let filterTimer = null;
+
+        function moveSlider(btn) {
+          if (!btn || !slider) return;
+          slider.style.width = btn.offsetWidth + 'px';
+          slider.style.height = btn.offsetHeight + 'px';
+          slider.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+        }
+
+        function applyFilter(cat) {
+          const runSwap = () => {
+            let shown = 0;
+            cards.forEach((card) => {
+              const cats = (card.dataset.cat || '').split(/\s+/);
+              const match = cat === 'featured' || cats.includes(cat);
+              card.classList.toggle('is-hidden', !match);
+              const cv = card.querySelector('canvas');
+              if (cv) {
+                const reg = canvasRegistry.find((c) => c.canvas === cv);
+                if (reg) {
+                  reg.hidden = !match;
+                  if (match) requestAnimationFrame(() => resizeCanvasEntry(reg));
+                }
+              }
+              if (match) shown++;
+            });
+            if (countEl) countEl.textContent = `${shown} / ${cards.length} Exhibits`;
+            grid.classList.remove('is-fading');
+          };
+
+          clearTimeout(filterTimer);
+          if (reducedMotion) {
+            runSwap();
+            return;
+          }
+          grid.classList.add('is-fading');
+          filterTimer = setTimeout(runSwap, 150);
+        }
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.classList.contains('is-active')) return;
+            buttons.forEach((b) => {
+              b.classList.remove('is-active');
+              b.setAttribute('aria-selected', 'false');
+            });
+            btn.classList.add('is-active');
+            btn.setAttribute('aria-selected', 'true');
+            moveSlider(btn);
+            applyFilter(btn.dataset.filter);
+          });
+        });
+
+        const activeBtn = () => bar.querySelector('.pill-btn-filter.is-active');
+        moveSlider(activeBtn());
+        window.addEventListener('resize', () => moveSlider(activeBtn()), { passive: true });
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => moveSlider(activeBtn()));
+        }
+      })();
+
+      /* =====================================================================
+         展品 3：Shimmer 骨架屏点击重播 / Shimmer Skeleton Click-to-Replay
+         ===================================================================== */
+      (function () {
+        const panel = document.getElementById('skel-replay');
+        const btn = document.getElementById('replay-btn');
+        if (!panel) return;
+        let timer = null;
+
+        function replayLoad() {
+          clearTimeout(timer);
+          panel.classList.remove('is-loaded');
+          timer = setTimeout(() => {
+            panel.classList.add('is-loaded');
+          }, reducedMotion ? 120 : 1500);
+        }
+
+        /* 首次进入视口自动演示一次加载过程 / Auto-demo once when entering view */
+        let playedOnce = false;
+        const onceIo = new IntersectionObserver((entries) => {
+          if (playedOnce) return;
+          if (entries.some((e) => e.isIntersecting)) {
+            playedOnce = true;
+            replayLoad();
+            onceIo.disconnect();
+          }
+        }, { threshold: 0.25 });
+        onceIo.observe(panel);
+
+        panel.addEventListener('click', replayLoad);
+        panel.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replayLoad(); }
+        });
+        if (btn) btn.addEventListener('click', replayLoad);
+      })();
+
+      /* =====================================================================
+         展品 6：Kinetic Type 逐字 stagger 30ms 散开重组 / Kinetic Type Scatter
+         ===================================================================== */
+      (function () {
+        const stage = document.getElementById('kinetic-stage');
+        const wordEl = document.getElementById('kt-word');
+        if (!stage || !wordEl) return;
+
+        const words = ['DRIZZLE', 'CASCADE', 'REFRACT'];
+        let wordIdx = 0;
+        let loopTimer = null;
+        let resetTimer = null;
+
+        function renderWord(text) {
+          wordEl.textContent = '';
+          [...text].forEach((ch, i) => {
+            const span = document.createElement('span');
+            span.className = 'kt-ch';
+            span.textContent = ch;
+            const sign = i % 2 === 0 ? -1 : 1;
+            const dx = Math.round(((i * 19 + 13) % 36 - 18) * 1.4);
+            const dy = Math.round(sign * (18 + ((i * 11) % 24)));
+            const rot = Math.round(sign * (6 + (i % 4) * 4));
+            span.style.setProperty('--i', i);
+            span.style.setProperty('--dx', dx + 'px');
+            span.style.setProperty('--dy', dy + 'px');
+            span.style.setProperty('--rot', rot + 'deg');
+            wordEl.appendChild(span);
+          });
+        }
+
+        function triggerScatter(switchNext) {
+          if (reducedMotion) {
+            if (switchNext) {
+              wordIdx = (wordIdx + 1) % words.length;
+              renderWord(words[wordIdx]);
+            }
+            return;
+          }
+          clearTimeout(resetTimer);
+          stage.classList.add('is-scattered');
+          resetTimer = setTimeout(() => {
+            if (switchNext) {
+              wordIdx = (wordIdx + 1) % words.length;
+              renderWord(words[wordIdx]);
+            }
+            requestAnimationFrame(() => stage.classList.remove('is-scattered'));
+          }, 560);
+        }
+
+        renderWord(words[0]);
+        stage.addEventListener('pointerenter', () => { if (!reducedMotion) stage.classList.add('is-scattered'); });
+        stage.addEventListener('pointerleave', () => { if (!reducedMotion) stage.classList.remove('is-scattered'); });
+        stage.addEventListener('click', () => triggerScatter(true));
+        stage.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerScatter(true); }
+        });
+
+        if (!reducedMotion) {
+          loopTimer = setInterval(() => {
+            if (document.hidden || !kineticInView) return;
+            triggerScatter(true);
+          }, 3800);
+        }
+      })();
+
+      /* 启动主循环，或在减弱动效时渲染静态帧 / Start loop or render static frames */
+      if (reducedMotion) {
+        canvasRegistry.forEach((entry) => {
+          entry.ctx.setTransform(entry.ratio, 0, 0, entry.ratio, 0, 0);
+          entry.draw(2800, 0.016);
+        });
+        updateActiveCounter(0);
+      } else {
+        requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>
